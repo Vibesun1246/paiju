@@ -1020,7 +1020,7 @@ function setGroups(gs) { const k = storeKey(); cleanStores(k); ls.set(k, gs.filt
 const STICKERS = window.STICKERS || [];
 const stk = (id) => STICKERS.find((s) => s.id === id);
 const stkName = (s) => (lang === 'zh' ? s.zh : s.en);
-const EMOTES = ['😂', '👍', '😎', '😭', '😡', '🤔', '🎉', '💣', '🙏', '😴'];
+const EMOTES = ['😂', '👍', '😎', '😭', '😡', '🤔', '🎉', '💣', '🙏', '😴', '🤡'];
 const chats = { r1: [], r2: [] }, chatInit = { r1: false, r2: false }, seen = new Set(), bubbles = {};
 let lastSend = 0;
 const bubbleDelay = (b) => ` style="animation-delay:-${Math.max(0, Math.min(1000, Date.now() - (b.start || 0)))}ms"`;
