@@ -106,7 +106,16 @@ const H = (() => {
   function fresh() {
     return { v: 0, game: 'hongjian', phase: 'lobby', seats: [null, null, null, null], scores: [0, 0, 0, 0], round: 0, g: null, prev: null, votes: [], log: [], winner: null, ready: [] };
   }
-  function log(st, k, p) { st.log.push(Object.assign({ k }, p || {})); if (st.log.length > 40) st.log.splice(0, st.log.length - 40); }
+  // 记录最多40条；超出时先删旧的普通记录，重要记录（申请重置、还贡）最多保留最近10条
+  const LOG_KEEP = ['vote', 'unvote', 'ret', 'takeAllRet', 'gotRet', 'autoRet'];
+  function trimLog(st) {
+    const imp = (x) => x && LOG_KEEP.includes(x.k);
+    while (st.log.length > 40) {
+      const i = st.log.findIndex((x) => !imp(x));
+      if (i < 0 || st.log.filter(imp).length > 10) st.log.splice(st.log.findIndex(imp), 1); else st.log.splice(i, 1);
+    }
+  }
+  function log(st, k, p) { st.log.push(Object.assign({ k }, p || {})); trimLog(st); }
   const seatOf = (st, uid) => st.seats.indexOf(uid);
   function needSeat(st, uid) { const s = seatOf(st, uid); if (s < 0) throw E('notSeated'); return s; }
   const now = (st) => st._now || Date.now();
@@ -443,6 +452,7 @@ const H = (() => {
       st.phase = 'roundEnd';
     }
     res.notes.forEach((m) => st.log.push(m));
+    trimLog(st);
     st.prev = res;
     g.turn = -1;
     return true;

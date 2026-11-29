@@ -196,7 +196,7 @@ aside{display:flex;flex-direction:column;gap:14px}
 </head>
 <body>
 <header>
-  <h1><span data-i18n="h1">掼蛋</span><small data-i18n="sub">好友联机 · 我们的规则</small></h1>
+  <h1><span data-i18n="h1">掼蛋</span></h1>
   <nav class="tabs">
     <a class="tab" href="./" data-i18n="hub">← 大厅</a>
     <button class="tab" data-act="room" data-r="r1" aria-pressed="true"><span data-i18n="room1">1号房间</span><span id="c1"></span></button>
@@ -1061,7 +1061,7 @@ function sendChat(kind, text, p) {
   lastSend = Date.now();
   const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), seat: me, kind, text: String(text).slice(0, 20), name: nick.trim() };
   if (p != null) m.p = p;
-  chatWrite(room, (list) => list.concat([m]).slice(-30));
+  chatWrite(room, (list) => trimChat(list.concat([m])));
   return true;
 }
 
@@ -1081,7 +1081,7 @@ function sendThrow(item, to) {
   const who = rawName(st, to) || '玩家';
   const text = item === 'tomato' ? `向 ${who} 扔了一个番茄` : `给 ${who} 倒了一杯卡布奇诺`;
   const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), seat: me, to, kind: 'act', item, text, name: nick.trim() };
-  chatWrite(room, (list) => list.concat([m]).slice(-30));
+  chatWrite(room, (list) => trimChat(list.concat([m])));
 }
 function seatBox(s) { const el = document.querySelector(`.pl[data-seat="${s}"]`); return el ? el.getBoundingClientRect() : null; }
 function fxEl(html, x, y) {
@@ -1357,6 +1357,13 @@ function handHTML(st, me) {
   return `<div class="handwrap"><div class="small">${esc(T('handTitle', { n: hand.length }))}</div><div class="hand">${main.map(ce).join('')}</div>${store}<div class="ctrl">${ctrl}</div>${ch}</div>`;
 }
 
+// 聊天记录：打字消息最多留 20 条，表情/信号/扔番茄最多留 12 条（够播放动画用），互不挤占
+function trimChat(list) {
+  const isText = (x) => x.kind === 'text' && x.p == null;
+  const texts = list.filter(isText).slice(-20), others = list.filter((x) => !isText(x)).slice(-12);
+  const keep = new Set([...texts, ...others]);
+  return list.filter((x) => keep.has(x));
+}
 function chatLine(st, m) {
   let text = m.text;
   if (m.kind === 'act') text = T(m.item === 'tomato' ? 'actTomato' : 'actCoffee', { name: m.to != null ? seatName(st, m.to).replace(D().you, '') : '' });
@@ -1373,10 +1380,9 @@ function sideHTML(st, me) {
     reset = `<div class="card"><h3>${esc(T('resetTitle'))}</h3><p class="small" style="margin:0 0 10px">${esc(T('resetText', { n: (st.votes || []).length }))}</p>
       <button class="btn sec" data-act="${voted ? 'unvote' : 'vote'}">${esc(voted ? T('unvoteBtn') : T('voteBtn'))}</button></div>`;
   }
-  const chat = chats[room].slice(-8).reverse().map((m) => chatLine(st, m)).join('');
+  const chat = chats[room].filter((m) => m.kind === 'text' && m.p == null).slice(-8).reverse().map((m) => chatLine(st, m)).join('');
   const logs = st.log.slice(-14).reverse().map((m) => `<li>${logHTML(st, m)}</li>`).join('');
-  return `<div class="card"><h3>${esc(T('levels'))}</h3>${teams}</div>${reset}<div class="card"><h3>${esc(T('chat'))}</h3><ul class="log">${chat || `<li class="small">${esc(T('noChat'))}</li>`}</ul></div><div class="card"><h3>${esc(T('logT'))}</h3><ul class="log">${logs || `<li class="small">${esc(T('noLog'))}</li>`}</ul></div>
-   <div class="card small">${esc(T('saved'))}</div>`;
+  return `<div class="card"><h3>${esc(T('levels'))}</h3>${teams}</div>${reset}<div class="card"><h3>${esc(T('chat'))}</h3><ul class="log">${chat || `<li class="small">${esc(T('noChat'))}</li>`}</ul></div><div class="card"><h3>${esc(T('logT'))}</h3><ul class="log">${logs || `<li class="small">${esc(T('noLog'))}</li>`}</ul></div>`;
 }
 
 // ================= 数据读写 =================

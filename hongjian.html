@@ -242,7 +242,7 @@ a.tab{display:inline-flex;align-items:center;text-decoration:none}
 </head>
 <body>
 <header>
-  <h1><span data-i18n="h1">红尖</span><small data-i18n="sub">好友联机 · 红A暗中组队</small></h1>
+  <h1><span data-i18n="h1">红尖</span><small data-i18n="sub">红A暗中组队</small></h1>
   <nav class="tabs">
     <a class="tab" href="./" data-i18n="hub">← 大厅</a>
     <button class="tab" data-act="room" data-r="h1" aria-pressed="true"><span data-i18n="room1">1号房间</span><span id="c1"></span></button>
@@ -300,7 +300,7 @@ const lobbyVol = () => MAXV.lobby * vol.music / 100;
 
 const I18N = {
   zh: {
-    title: '红尖 · 好友联机', h1: '红尖', sub: '好友联机 · 红A暗中组队', hub: '← 大厅', room1: '1号房间', room2: '2号房间', inGame: '对局中', people: '{n}/4人',
+    title: '红尖 · 好友联机', h1: '红尖', sub: '红A暗中组队', hub: '← 大厅', room1: '1号房间', room2: '2号房间', inGame: '对局中', people: '{n}/4人',
     nick: '你的昵称', nickPh: '例如：James', nickHint: '入座前先填好', music: '背景音乐', sfx: '音效', voice: '语音报牌', volAria: '{x}音量', connecting: '正在连接牌桌…',
     langBtn: 'English', empty: '空座', player: '玩家', you: '（你）', pos: ['头游', '二游', '三游', '末游'],
     bigJoker: '大王', smallJoker: '小王', jokerFace: ['小王', '大王'],
@@ -349,7 +349,7 @@ const I18N = {
       champ: '{s} 先到 {n} 分，赢下整盘！', tie: '{seats} 同为 {n} 分，继续打，直到有人单独领先' },
   },
   en: {
-    title: 'Red A · Play with Friends', h1: 'Red A', sub: 'Online with friends · hidden teams', hub: '← Lobby', room1: 'Room 1', room2: 'Room 2', inGame: 'in game', people: '{n}/4 seated',
+    title: 'Red A · Play with Friends', h1: 'Red A', sub: 'Hidden teams', hub: '← Lobby', room1: 'Room 1', room2: 'Room 2', inGame: 'in game', people: '{n}/4 seated',
     nick: 'Your nickname', nickPh: 'e.g. James', nickHint: 'Fill this in before taking a seat', music: 'Music', sfx: 'Sound effects', voice: 'Voice calls (Chinese)', volAria: '{x} volume', connecting: 'Connecting to the table…',
     langBtn: '中文', empty: 'Empty seat', player: 'Player', you: ' (you)', pos: ['1st out', '2nd out', '3rd out', 'Last out'],
     bigJoker: 'Big Joker', smallJoker: 'Small Joker', jokerFace: ['JOKER', 'JOKER'],
@@ -683,7 +683,7 @@ function sendChat(kind, text, p) {
   lastSend = Date.now();
   const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), seat: me, kind, text: String(text).slice(0, 20), name: nick.trim() };
   if (p != null) m.p = p;
-  chatWrite(room, (list) => list.concat([m]).slice(-30));
+  chatWrite(room, (list) => trimChat(list.concat([m])));
   return true;
 }
 
@@ -703,7 +703,7 @@ function sendThrow(item, to) {
   const who = rawName(st, to) || '玩家';
   const text = item === 'tomato' ? `向 ${who} 扔了一个番茄` : `给 ${who} 倒了一杯卡布奇诺`;
   const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), seat: me, to, kind: 'act', item, text, name: nick.trim() };
-  chatWrite(room, (list) => list.concat([m]).slice(-30));
+  chatWrite(room, (list) => trimChat(list.concat([m])));
 }
 function seatBox(s) { const el = document.querySelector(`.pl[data-seat="${s}"]`); return el ? el.getBoundingClientRect() : null; }
 function fxEl(html, x, y) {
@@ -1029,6 +1029,13 @@ function handHTML(st, me) {
   return `<div class="handwrap"><div class="small">${esc(T('handTitle', { n: hand.length }))}</div><div class="hand">${main.map(ce).join('')}</div>${store}<div class="ctrl">${ctrl}</div>${ch}</div>`;
 }
 
+// 聊天记录：打字消息最多留 20 条，表情/信号/扔番茄最多留 12 条（够播放动画用），互不挤占
+function trimChat(list) {
+  const isText = (x) => x.kind === 'text' && x.p == null;
+  const texts = list.filter(isText).slice(-20), others = list.filter((x) => !isText(x)).slice(-12);
+  const keep = new Set([...texts, ...others]);
+  return list.filter((x) => keep.has(x));
+}
 function chatLine(st, m) {
   let text = m.text;
   if (m.kind === 'act') text = T(m.item === 'tomato' ? 'actTomato' : 'actCoffee', { name: m.to != null ? seatName(st, m.to).replace(D().you, '') : '' });
@@ -1048,10 +1055,11 @@ function sideHTML(st, me) {
     reset = `<div class="card"><h3>${esc(T('resetTitle'))}</h3><p class="small" style="margin:0 0 10px">${esc(T('resetText', { n: (st.votes || []).length }))}</p>
       <button class="btn sec" data-act="${voted ? 'unvote' : 'vote'}">${esc(voted ? T('unvoteBtn') : T('voteBtn'))}</button></div>`;
   }
-  const chat = chats[room].slice(-8).reverse().map((m) => chatLine(st, m)).join('');
-  const logs = st.log.slice(-14).reverse().map((m) => `<li>${logHTML(st, m)}</li>`).join('');
-  return `<div class="card"><h3>${esc(T('scoresT'))}</h3><p class="small" style="margin:0 0 4px">${esc(T('scoreTo', { n: H.TARGET }))}</p>${scores}</div>${reset}<div class="card"><h3>${esc(T('chat'))}</h3><ul class="log">${chat || `<li class="small">${esc(T('noChat'))}</li>`}</ul></div><div class="card"><h3>${esc(T('logT'))}</h3><ul class="log">${logs || `<li class="small">${esc(T('noLog'))}</li>`}</ul></div>
-   <div class="card small">${esc(T('saved'))}</div>`;
+  const chat = chats[room].filter((m) => m.kind === 'text' && m.p == null).slice(-8).reverse().map((m) => chatLine(st, m)).join('');
+  // 牌局记录只保留“谁申请重置”和“还贡”，名次和加分在牌桌和右侧分数栏都能看到
+  const LOG_KEEP = ['vote', 'unvote', 'ret', 'takeAllRet', 'gotRet', 'autoRet'];
+  const logs = st.log.filter((m) => m && LOG_KEEP.includes(m.k)).slice(-14).reverse().map((m) => `<li>${logHTML(st, m)}</li>`).join('');
+  return `<div class="card"><h3>${esc(T('scoresT'))}</h3><p class="small" style="margin:0 0 4px">${esc(T('scoreTo', { n: H.TARGET }))}</p>${scores}</div>${reset}<div class="card"><h3>${esc(T('chat'))}</h3><ul class="log">${chat || `<li class="small">${esc(T('noChat'))}</li>`}</ul></div><div class="card"><h3>${esc(T('logT'))}</h3><ul class="log">${logs || `<li class="small">${esc(T('noLog'))}</li>`}</ul></div>`;
 }
 
 // ================= 数据读写 =================

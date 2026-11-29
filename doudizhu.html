@@ -278,7 +278,7 @@ hr.sep{border:0;border-top:1px dashed var(--line);margin:14px 0 10px}
 </head>
 <body>
 <header>
-  <h1><span data-i18n="h1">斗地主</span><small data-i18n="sub">好友联机 · 三人一桌</small></h1>
+  <h1><span data-i18n="h1">斗地主</span></h1>
   <nav class="tabs">
     <a class="tab" href="./" data-i18n="hub">← 大厅</a>
     <button class="tab" data-act="room" data-r="d1" aria-pressed="true"><span data-i18n="room1">1号房间</span><span id="c1"></span></button>
@@ -384,7 +384,7 @@ const I18N = {
       playNotInHand: '出的牌不在你手里', cantBeat: '管不上，或者这不是有效的牌型', invalidType: '这不是有效的牌型', cantAct: '现在不能操作', mustLead: '你是先手，必须出牌',
       noResetNeeded: '现在不需要重置', paused: '牌局暂停中，请先继续游戏', cantPause: '现在不能暂停', cantReady: '现在不需要准备' },
     log: { start: '新的一盘开始，底分2分，分数一直累计', round: '第{r}局：决定牌是 {card}，{s} 先叫地主', redeal: '三人都不叫，重新发牌：决定牌是 {card}，{s} 先叫地主',
-      bid: '{s}：{a}', autoBid: '{s} 超时，自动“{a}”', nobody: '三个人都不叫', lord: '{s} 当地主，底牌是 {cards}', dbl: '{s} 加倍', lead: '{s}（地主）先出牌',
+      bid: '{s}：{a}', autoBid: '{s} 超时，自动“{a}”', nobody: '三个人都不叫', lord: '{s} 当地主', dbl: '{s} 加倍', lead: '{s}（地主）先出牌',
       bomb: '{s} 出了炸弹，倍数 ×2', rocket: '{s} 出了王炸，倍数 ×2', lordWin: '地主 {s} 获胜，赢 {n} 分', farmWin: '农民获胜，地主 {s} 输 {n} 分', spring: '春天！倍数 ×2', anti: '反春！倍数 ×2',
       reset: '对局已重置，可以重新选座后开始', vote: '{s} 申请清零重开（{n}人同意）', unvote: '{s} 取消了清零申请',
       join: '{s} 坐下加入了牌桌（从 0 分开始）', back: '{s} 回来了，接着之前的 {n} 分', left: '{s} 离开了牌桌（{n} 分已保存）', leftAfter: '{s} 打完这局离开了牌桌（{n} 分已保存）',
@@ -439,7 +439,7 @@ const I18N = {
       playNotInHand: "Those cards aren't in your hand", cantBeat: "That doesn't beat the last play, or isn't a valid combination", invalidType: "That isn't a valid combination", cantAct: "You can't do that right now", mustLead: "You're leading, so you must play",
       noResetNeeded: 'No reset needed right now', paused: 'The game is paused — resume it first', cantPause: "You can't pause right now", cantReady: 'Nothing to get ready for right now' },
     log: { start: 'New match — base score 2, scores keep adding up', round: 'Round {r}: starter card {card}, {s} calls first', redeal: 'Nobody called — re-dealt: starter card {card}, {s} calls first',
-      bid: '{s}: {a}', autoBid: '{s} ran out of time — “{a}”', nobody: 'Nobody called', lord: '{s} is the landlord; the kitty was {cards}', dbl: '{s} doubled', lead: '{s} (landlord) leads',
+      bid: '{s}: {a}', autoBid: '{s} ran out of time — “{a}”', nobody: 'Nobody called', lord: '{s} is the landlord', dbl: '{s} doubled', lead: '{s} (landlord) leads',
       bomb: '{s} played a bomb — multiplier ×2', rocket: '{s} played the rocket — multiplier ×2', lordWin: 'Landlord {s} wins {n} points', farmWin: 'The farmers win; landlord {s} loses {n} points', spring: 'Spring! Multiplier ×2', anti: 'Reverse spring! Multiplier ×2',
       reset: 'Match reset — pick seats and start again', vote: '{s} asked to clear and restart ({n} agreed)', unvote: '{s} withdrew their restart request',
       join: '{s} joined the table (starting at 0)', back: '{s} is back, picking up {n} points', left: '{s} left the table ({n} points saved)', leftAfter: '{s} left after the round ({n} points saved)',
@@ -736,7 +736,7 @@ function sendChat(kind, text, p) {
   lastSend = Date.now();
   const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), seat: me, kind, text: String(text).slice(0, 20), name: nick.trim() };
   if (p != null) m.p = p;
-  chatWrite(room, (list) => list.concat([m]).slice(-30));
+  chatWrite(room, (list) => trimChat(list.concat([m])));
   return true;
 }
 
@@ -756,7 +756,7 @@ function sendThrow(item, to) {
   const who = rawName(st, to) || '玩家';
   const text = item === 'tomato' ? `向 ${who} 扔了一个番茄` : `给 ${who} 倒了一杯卡布奇诺`;
   const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), seat: me, to, toName: rawName(st, to), kind: 'act', item, text, name: nick.trim() };
-  chatWrite(room, (list) => list.concat([m]).slice(-30));
+  chatWrite(room, (list) => trimChat(list.concat([m])));
 }
 function seatBox(s) { const el = document.querySelector(`.pl[data-seat="${s}"]`); return el ? el.getBoundingClientRect() : null; }
 function fxEl(html, x, y) {
@@ -1146,6 +1146,13 @@ function handHTML(st, me) {
   return `<div class="handwrap"><div class="small">${esc(T('handTitle', { n: hand.length }))}</div><div class="hand">${main.map((id, i) => ce(id, i)).join('')}</div>${store}<div class="ctrl">${ctrl}</div>${ch}</div>`;
 }
 
+// 聊天记录：打字消息最多留 20 条，表情/信号/扔番茄最多留 12 条（够播放动画用），互不挤占
+function trimChat(list) {
+  const isText = (x) => x.kind === 'text' && x.p == null;
+  const texts = list.filter(isText).slice(-20), others = list.filter((x) => !isText(x)).slice(-12);
+  const keep = new Set([...texts, ...others]);
+  return list.filter((x) => keep.has(x));
+}
 function chatLine(st, m) {
   let text = m.text;
   if (m.kind === 'act') text = T(m.item === 'tomato' ? 'actTomato' : 'actCoffee', { name: m.toName || (m.to != null ? seatName(st, m.to).replace(D().you, '') : '') });
@@ -1176,10 +1183,10 @@ function sideHTML(st, me) {
     reset = `<div class="card"><h3>${esc(T('seatTitle'))}</h3>${leaveRow}<hr class="sep"><h3>${esc(T('resetTitle'))}</h3><p class="small" style="margin:0 0 10px">${esc(T('resetText', { n: (st.votes || []).length, m: seated.length }))}</p>
       <button class="btn sec" data-act="${voted ? 'unvote' : 'vote'}">${esc(voted ? T('unvoteBtn') : T('voteBtn'))}</button></div>`;
   }
-  const chat = chats[room].slice(-8).reverse().map((m) => chatLine(st, m)).join('');
-  const logs = st.log.slice(-14).reverse().map((m) => `<li>${logHTML(st, m)}</li>`).join('');
-  return `<div class="card"><h3>${esc(T('scoresT'))}</h3><p class="small" style="margin:0 0 4px">${esc(T('scoreNote'))}</p>${scores}${gone}</div>${reset}<div class="card"><h3>${esc(T('chat'))}</h3><ul class="log">${chat || `<li class="small">${esc(T('noChat'))}</li>`}</ul></div><div class="card"><h3>${esc(T('logT'))}</h3><ul class="log">${logs || `<li class="small">${esc(T('noLog'))}</li>`}</ul></div>
-   <div class="card small">${esc(T('saved'))}</div>`;
+  const chat = chats[room].filter((m) => m.kind === 'text' && m.p == null).slice(-8).reverse().map((m) => chatLine(st, m)).join('');
+  // 牌局记录只保留“谁当地主”，其他信息牌桌上都能直接看到
+  const logs = st.log.filter((m) => m && m.k === 'lord').slice(-14).reverse().map((m) => `<li>${logHTML(st, m)}</li>`).join('');
+  return `<div class="card"><h3>${esc(T('scoresT'))}</h3><p class="small" style="margin:0 0 4px">${esc(T('scoreNote'))}</p>${scores}${gone}</div>${reset}<div class="card"><h3>${esc(T('chat'))}</h3><ul class="log">${chat || `<li class="small">${esc(T('noChat'))}</li>`}</ul></div><div class="card"><h3>${esc(T('logT'))}</h3><ul class="log">${logs || `<li class="small">${esc(T('noLog'))}</li>`}</ul></div>`;
 }
 
 // ================= 数据读写 =================
