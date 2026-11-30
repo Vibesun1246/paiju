@@ -6,7 +6,7 @@ const H = (() => {
   const HEART3 = 14; // ♥3：第一局拿到它的人先出
   const RED_A = [25, 51]; // ♥A、♦A
   const TRIB_SECS = 15; // 进贡、挑进贡牌
-  const RET_SECS = 30; // 还贡、挑还贡牌：多给点时间考虑
+  const RET_SECS = 35; // 还贡、挑还贡牌：多给点时间考虑
   const TURN_SECS = 40;
   const TARGET = 11;
   const POS = ['头游', '二游', '三游', '末游'];

@@ -5,22 +5,25 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>掼蛋 · 好友联机</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet">
+<!-- 正文用手机/电脑自带的中文字体（不用下载）；只有标题用的宋体从网上下载，而且只下载网站上用到的这几百个字。以后新加的文字如果不在里面，标题会自动改用系统自带的宋体 -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700&amp;display=swap&amp;text=%20%21%22%23%24%25%26%27%28%29%2A%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D~%C2%B7%E2%80%94%E2%80%9C%E2%80%9D%E2%80%A6%E2%99%A0%E2%99%A3%E2%99%A5%E2%99%A6%E3%80%81%E3%80%82%E4%B8%80%E4%B8%87%E4%B8%89%E4%B8%8A%E4%B8%8B%E4%B8%8D%E4%B8%8E%E4%B8%A4%E4%B8%AA%E4%B8%AD%E4%B8%BA%E4%B8%BB%E4%B9%85%E4%B9%88%E4%B9%8B%E4%B9%90%E4%BA%86%E4%BA%8C%E4%BA%A4%E4%BA%BA%E4%BB%80%E4%BB%8E%E4%BB%96%E4%BB%A5%E4%BB%AC%E4%BB%BB%E4%BC%8D%E4%BC%98%E4%BC%9A%E4%BD%8D%E4%BD%8F%E4%BD%95%E4%BD%99%E4%BD%9C%E4%BD%A0%E4%BE%8B%E4%BF%9D%E5%80%8D%E5%80%92%E5%80%99%E5%81%9C%E5%82%A8%E5%85%84%E5%85%88%E5%85%A5%E5%85%A8%E5%85%B6%E5%86%85%E5%86%8D%E5%86%99%E5%86%9C%E5%86%B3%E5%87%86%E5%87%A0%E5%87%BA%E5%87%BB%E5%88%86%E5%88%99%E5%88%9A%E5%88%AB%E5%88%B0%E5%88%B7%E5%89%8D%E5%89%A9%E5%89%AF%E5%8A%9B%E5%8A%A0%E5%8A%A8%E5%8C%85%E5%8C%BA%E5%8C%BF%E5%8D%87%E5%8D%95%E5%8D%A1%E5%8E%85%E5%8E%BB%E5%8F%8B%E5%8F%8D%E5%8F%91%E5%8F%96%E5%8F%A6%E5%8F%AA%E5%8F%AB%E5%8F%AF%E5%8F%B7%E5%90%84%E5%90%88%E5%90%8C%E5%90%8D%E5%90%8E%E5%90%91%E5%90%97%E5%90%A6%E5%90%A7%E5%90%AF%E5%91%80%E5%92%8C%E5%92%96%E5%95%86%E5%95%A1%E5%96%9D%E5%99%A8%E5%9B%9B%E5%9B%9E%E5%9C%A8%E5%9C%B0%E5%9D%90%E5%9E%8B%E5%A1%AB%E5%A4%87%E5%A4%96%E5%A4%9A%E5%A4%A7%E5%A4%A9%E5%A4%AA%E5%A4%B1%E5%A4%B4%E5%A5%87%E5%A5%BD%E5%A6%82%E5%A7%8B%E5%AD%90%E5%AD%97%E5%AD%98%E5%AE%8C%E5%AE%9A%E5%AE%B6%E5%AF%9F%E5%AF%B9%E5%B0%8F%E5%B0%96%E5%B0%B1%E5%B1%80%E5%B7%AE%E5%B7%B1%E5%B7%B2%E5%B8%83%E5%B8%A6%E5%B8%AE%E5%B8%B8%E5%BA%8F%E5%BA%93%E5%BA%95%E5%BA%9F%E5%BA%A6%E5%BA%A7%E5%BC%80%E5%BC%9F%E5%BC%A0%E5%BC%B9%E5%BD%93%E5%BD%95%E5%BE%85%E5%BE%97%E5%BF%83%E5%BF%85%E5%BF%AB%E6%80%95%E6%81%AF%E6%83%85%E6%83%B3%E6%84%89%E6%84%8F%E6%88%8F%E6%88%90%E6%88%91%E6%88%96%E6%88%98%E6%88%BF%E6%89%80%E6%89%8B%E6%89%8D%E6%89%93%E6%89%94%E6%8A%8A%E6%8A%95%E6%8A%97%E6%8A%A2%E6%8A%A4%E6%8A%A5%E6%8B%92%E6%8B%9B%E6%8B%A9%E6%8B%AC%E6%8B%BF%E6%8C%89%E6%8C%91%E6%8D%A2%E6%8D%AE%E6%8D%B7%E6%8E%89%E6%8E%A5%E6%8E%A9%E6%8E%BC%E6%92%9E%E6%93%8D%E6%94%B6%E6%94%BE%E6%95%88%E6%95%B0%E6%95%B4%E6%96%87%E6%96%97%E6%96%B0%E6%96%B9%E6%97%B6%E6%98%8E%E6%98%A5%E6%98%AF%E6%98%B5%E6%99%AF%E6%9A%82%E6%9A%97%E6%9C%80%E6%9C%89%E6%9C%8B%E6%9C%AB%E6%9C%AC%E6%9C%BA%E6%9D%9F%E6%9D%A5%E6%9D%AF%E6%9D%BF%E6%9E%9C%E6%9F%A5%E6%A0%B7%E6%A1%83%E6%A1%8C%E6%A3%80%E6%AC%A1%E6%AD%87%E6%AD%A3%E6%AE%B5%E6%AF%8F%E6%B0%91%E6%B0%94%E6%B2%A1%E6%B3%95%E6%B5%8F%E6%B6%88%E6%B8%85%E6%B8%B8%E6%BB%91%E6%BB%A1%E7%82%B8%E7%82%B9%E7%85%A7%E7%89%8C%E7%8B%AC%E7%8C%9C%E7%8E%8B%E7%8E%A9%E7%8E%B0%E7%90%86%E7%94%A8%E7%94%B1%E7%94%B3%E7%95%99%E7%95%AA%E7%99%BB%E7%9A%84%E7%9B%98%E7%9B%AE%E7%9B%B4%E7%9D%80%E7%9F%AD%E7%A1%AE%E7%A5%A8%E7%A6%BB%E7%A7%8D%E7%A7%92%E7%A7%AF%E7%A7%B0%E7%A7%BB%E7%A8%8D%E7%A8%B3%E7%A9%BA%E7%AC%AC%E7%AD%89%E7%AE%97%E7%AE%A1%E7%B2%98%E7%B4%AF%E7%BA%A2%E7%BA%A7%E7%BA%BF%E7%BB%84%E7%BB%8F%E7%BB%93%E7%BB%99%E7%BB%9C%E7%BB%9D%E7%BB%A7%E7%BB%AD%E7%BD%91%E7%BD%AE%E7%BF%BB%E8%80%83%E8%80%85%E8%81%8A%E8%81%94%E8%83%8C%E8%83%9C%E8%83%BD%E8%87%AA%E8%87%B4%E8%89%B2%E8%8A%B1%E8%8C%84%E8%8E%B7%E8%99%91%E8%9B%8B%E8%A1%8C%E8%A1%A8%E8%A2%AB%E8%A3%85%E8%A6%81%E8%A7%82%E8%A7%84%E8%A7%88%E8%AE%A1%E8%AE%A9%E8%AE%B0%E8%AE%BE%E8%AF%95%E8%AF%9D%E8%AF%AD%E8%AF%B4%E8%AF%B7%E8%AF%BA%E8%AF%BB%E8%B0%81%E8%B0%A2%E8%B4%A1%E8%B4%A5%E8%B4%B4%E8%B5%A2%E8%B5%B0%E8%B5%B7%E8%B6%85%E8%B7%91%E8%B7%9F%E8%BD%AE%E8%BE%93%E8%BF%87%E8%BF%98%E8%BF%99%E8%BF%9B%E8%BF%9E%E9%80%81%E9%80%89%E9%80%94%E9%82%A3%E9%83%A8%E9%83%BD%E9%85%8D%E9%87%8C%E9%87%8D%E9%87%8F%E9%92%A2%E9%94%AE%E9%97%B4%E9%98%9F%E9%98%B6%E9%99%A4%E9%9A%8F%E9%9B%B6%E9%9C%80%E9%9D%A0%E9%9D%A2%E9%9F%B3%E9%A1%B5%E9%A1%B6%E9%A1%BA%E9%A1%BB%E9%A2%86%E9%A3%8E%E9%A3%9E%E9%A5%BF%EF%BC%81%EF%BC%88%EF%BC%89%EF%BC%8C%EF%BC%9A%EF%BC%9B%EF%BC%9F" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@900&amp;display=swap&amp;text=%20%21%22%23%24%25%26%27%28%29%2A%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D~%C2%B7%E2%80%94%E2%80%9C%E2%80%9D%E2%80%A6%E2%99%A0%E2%99%A3%E2%99%A5%E2%99%A6%E3%80%81%E3%80%82%E4%B8%80%E4%B8%87%E4%B8%89%E4%B8%8A%E4%B8%8B%E4%B8%8D%E4%B8%8E%E4%B8%A4%E4%B8%AA%E4%B8%AD%E4%B8%BA%E4%B8%BB%E4%B9%85%E4%B9%88%E4%B9%8B%E4%B9%90%E4%BA%86%E4%BA%8C%E4%BA%A4%E4%BA%BA%E4%BB%80%E4%BB%8E%E4%BB%96%E4%BB%A5%E4%BB%AC%E4%BB%BB%E4%BC%8D%E4%BC%98%E4%BC%9A%E4%BD%8D%E4%BD%8F%E4%BD%95%E4%BD%99%E4%BD%9C%E4%BD%A0%E4%BE%8B%E4%BF%9D%E5%80%8D%E5%80%92%E5%80%99%E5%81%9C%E5%82%A8%E5%85%84%E5%85%88%E5%85%A5%E5%85%A8%E5%85%B6%E5%86%85%E5%86%8D%E5%86%99%E5%86%9C%E5%86%B3%E5%87%86%E5%87%A0%E5%87%BA%E5%87%BB%E5%88%86%E5%88%99%E5%88%9A%E5%88%AB%E5%88%B0%E5%88%B7%E5%89%8D%E5%89%A9%E5%89%AF%E5%8A%9B%E5%8A%A0%E5%8A%A8%E5%8C%85%E5%8C%BA%E5%8C%BF%E5%8D%87%E5%8D%95%E5%8D%A1%E5%8E%85%E5%8E%BB%E5%8F%8B%E5%8F%8D%E5%8F%91%E5%8F%96%E5%8F%A6%E5%8F%AA%E5%8F%AB%E5%8F%AF%E5%8F%B7%E5%90%84%E5%90%88%E5%90%8C%E5%90%8D%E5%90%8E%E5%90%91%E5%90%97%E5%90%A6%E5%90%A7%E5%90%AF%E5%91%80%E5%92%8C%E5%92%96%E5%95%86%E5%95%A1%E5%96%9D%E5%99%A8%E5%9B%9B%E5%9B%9E%E5%9C%A8%E5%9C%B0%E5%9D%90%E5%9E%8B%E5%A1%AB%E5%A4%87%E5%A4%96%E5%A4%9A%E5%A4%A7%E5%A4%A9%E5%A4%AA%E5%A4%B1%E5%A4%B4%E5%A5%87%E5%A5%BD%E5%A6%82%E5%A7%8B%E5%AD%90%E5%AD%97%E5%AD%98%E5%AE%8C%E5%AE%9A%E5%AE%B6%E5%AF%9F%E5%AF%B9%E5%B0%8F%E5%B0%96%E5%B0%B1%E5%B1%80%E5%B7%AE%E5%B7%B1%E5%B7%B2%E5%B8%83%E5%B8%A6%E5%B8%AE%E5%B8%B8%E5%BA%8F%E5%BA%93%E5%BA%95%E5%BA%9F%E5%BA%A6%E5%BA%A7%E5%BC%80%E5%BC%9F%E5%BC%A0%E5%BC%B9%E5%BD%93%E5%BD%95%E5%BE%85%E5%BE%97%E5%BF%83%E5%BF%85%E5%BF%AB%E6%80%95%E6%81%AF%E6%83%85%E6%83%B3%E6%84%89%E6%84%8F%E6%88%8F%E6%88%90%E6%88%91%E6%88%96%E6%88%98%E6%88%BF%E6%89%80%E6%89%8B%E6%89%8D%E6%89%93%E6%89%94%E6%8A%8A%E6%8A%95%E6%8A%97%E6%8A%A2%E6%8A%A4%E6%8A%A5%E6%8B%92%E6%8B%9B%E6%8B%A9%E6%8B%AC%E6%8B%BF%E6%8C%89%E6%8C%91%E6%8D%A2%E6%8D%AE%E6%8D%B7%E6%8E%89%E6%8E%A5%E6%8E%A9%E6%8E%BC%E6%92%9E%E6%93%8D%E6%94%B6%E6%94%BE%E6%95%88%E6%95%B0%E6%95%B4%E6%96%87%E6%96%97%E6%96%B0%E6%96%B9%E6%97%B6%E6%98%8E%E6%98%A5%E6%98%AF%E6%98%B5%E6%99%AF%E6%9A%82%E6%9A%97%E6%9C%80%E6%9C%89%E6%9C%8B%E6%9C%AB%E6%9C%AC%E6%9C%BA%E6%9D%9F%E6%9D%A5%E6%9D%AF%E6%9D%BF%E6%9E%9C%E6%9F%A5%E6%A0%B7%E6%A1%83%E6%A1%8C%E6%A3%80%E6%AC%A1%E6%AD%87%E6%AD%A3%E6%AE%B5%E6%AF%8F%E6%B0%91%E6%B0%94%E6%B2%A1%E6%B3%95%E6%B5%8F%E6%B6%88%E6%B8%85%E6%B8%B8%E6%BB%91%E6%BB%A1%E7%82%B8%E7%82%B9%E7%85%A7%E7%89%8C%E7%8B%AC%E7%8C%9C%E7%8E%8B%E7%8E%A9%E7%8E%B0%E7%90%86%E7%94%A8%E7%94%B1%E7%94%B3%E7%95%99%E7%95%AA%E7%99%BB%E7%9A%84%E7%9B%98%E7%9B%AE%E7%9B%B4%E7%9D%80%E7%9F%AD%E7%A1%AE%E7%A5%A8%E7%A6%BB%E7%A7%8D%E7%A7%92%E7%A7%AF%E7%A7%B0%E7%A7%BB%E7%A8%8D%E7%A8%B3%E7%A9%BA%E7%AC%AC%E7%AD%89%E7%AE%97%E7%AE%A1%E7%B2%98%E7%B4%AF%E7%BA%A2%E7%BA%A7%E7%BA%BF%E7%BB%84%E7%BB%8F%E7%BB%93%E7%BB%99%E7%BB%9C%E7%BB%9D%E7%BB%A7%E7%BB%AD%E7%BD%91%E7%BD%AE%E7%BF%BB%E8%80%83%E8%80%85%E8%81%8A%E8%81%94%E8%83%8C%E8%83%9C%E8%83%BD%E8%87%AA%E8%87%B4%E8%89%B2%E8%8A%B1%E8%8C%84%E8%8E%B7%E8%99%91%E8%9B%8B%E8%A1%8C%E8%A1%A8%E8%A2%AB%E8%A3%85%E8%A6%81%E8%A7%82%E8%A7%84%E8%A7%88%E8%AE%A1%E8%AE%A9%E8%AE%B0%E8%AE%BE%E8%AF%95%E8%AF%9D%E8%AF%AD%E8%AF%B4%E8%AF%B7%E8%AF%BA%E8%AF%BB%E8%B0%81%E8%B0%A2%E8%B4%A1%E8%B4%A5%E8%B4%B4%E8%B5%A2%E8%B5%B0%E8%B5%B7%E8%B6%85%E8%B7%91%E8%B7%9F%E8%BD%AE%E8%BE%93%E8%BF%87%E8%BF%98%E8%BF%99%E8%BF%9B%E8%BF%9E%E9%80%81%E9%80%89%E9%80%94%E9%82%A3%E9%83%A8%E9%83%BD%E9%85%8D%E9%87%8C%E9%87%8D%E9%87%8F%E9%92%A2%E9%94%AE%E9%97%B4%E9%98%9F%E9%98%B6%E9%99%A4%E9%9A%8F%E9%9B%B6%E9%9C%80%E9%9D%A0%E9%9D%A2%E9%9F%B3%E9%A1%B5%E9%A1%B6%E9%A1%BA%E9%A1%BB%E9%A2%86%E9%A3%8E%E9%A3%9E%E9%A5%BF%EF%BC%81%EF%BC%88%EF%BC%89%EF%BC%8C%EF%BC%9A%EF%BC%9B%EF%BC%9F" rel="stylesheet">
 <style>
 /* VOICE: 牌桌上的热闹，但规则清楚、不花哨
    IDEA: 一张真实的牌桌——绿呢台面、木质桌沿、纸牌
    PICTURE: 牌桌本身：四个座位围着中间的出牌区，出的牌落在桌子中央
-   COLOUR and TYPE: 墨绿呢面 + 木色桌沿 + 朱红牌面与金色万能牌；Noto Serif SC 标题，Noto Sans SC 正文
+   COLOUR and TYPE: 墨绿呢面 + 木色桌沿 + 朱红牌面与金色万能牌；Noto Serif SC 标题，系统自带字体正文
    LAYOUT: 顶部昵称与声音开关，中间牌桌，下方手牌与存储区，右侧级数、聊天和记录 */
 :root{color-scheme:light dark;--bg:light-dark(#ebe4d3,#07160f);--ink:light-dark(#1d2a22,#e9efe9);--sub:light-dark(#5b6b60,#9fb2a6);--panel:light-dark(#fffaf0,#0f2419);--line:light-dark(#d6ccb5,#24412f);--felt:#13603b;--felt2:#0b3f26;--wood:#6b4423;--gold:#e8b43a;--red:#c8102e;--a:#e8b43a;--b:#6fc3ff}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:14px max(4vw,14px)}
-h1{font:900 34px/1.05 "Noto Serif SC",serif;margin:0;letter-spacing:.04em}
-h1 small{font:500 14px "Noto Sans SC",sans-serif;color:var(--sub);margin-left:8px;letter-spacing:0}
+h1{font:900 34px/1.05 "Noto Serif SC","Songti SC","STSong","SimSun",serif;margin:0;letter-spacing:.04em}
+h1 small{font:500 14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",system-ui,sans-serif;color:var(--sub);margin-left:8px;letter-spacing:0}
 .tabs{display:flex;gap:8px;margin-left:auto}
 .tab{min-height:44px;padding:6px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700}
 .tab[aria-pressed=true]{background:var(--felt);color:#fff;border-color:var(--felt)}
@@ -40,7 +43,7 @@ a.tab{display:inline-flex;align-items:center;text-decoration:none}
 main{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px;padding:0 max(4vw,14px) 28px;max-width:1320px;margin:0 auto}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 .status{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:10px;font-size:15px}
-.status .lvbig{font:900 30px/1 "Noto Serif SC",serif;color:var(--felt)}
+.status .lvbig{font:900 30px/1 "Noto Serif SC","Songti SC","STSong","SimSun",serif;color:var(--felt)}
 :root[data-theme=dark] .status .lvbig{color:var(--gold)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .status .lvbig{color:var(--gold)}}
 .status .turnmsg{font-weight:700;margin-left:auto}
@@ -71,9 +74,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px;padding:0 m
 .rdy{display:inline-block;margin-top:2px;background:#2fbf71;color:#05301b;font-weight:900;font-size:13px;padding:1px 8px;border-radius:6px}
 .think{font-size:14px;color:#d8e8dd;padding:14px}
 .center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
-.center .lv{font:900 40px/1 "Noto Serif SC",serif;color:rgba(232,180,58,.35)}
+.center .lv{font:900 40px/1 "Noto Serif SC","Songti SC","STSong","SimSun",serif;color:rgba(232,180,58,.35)}
 .panel{position:absolute;inset:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;background:rgba(6,30,18,.72);border-radius:18px;padding:12px;z-index:4}
-.panel .lv{font:900 40px/1 "Noto Serif SC",serif;color:var(--gold)}
+.panel .lv{font:900 40px/1 "Noto Serif SC","Songti SC","STSong","SimSun",serif;color:var(--gold)}
 .lvl{font-size:13px;color:#cfe3d6}
 .big{font-weight:700;font-size:17px}
 .btn{min-height:44px;padding:8px 20px;border-radius:12px;border:0;font-weight:700;background:var(--gold);color:#2c1d00}
@@ -92,7 +95,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px;padding:0 m
 .cd.sweep{filter:brightness(.82);outline:2px solid #3b82f6;outline-offset:-2px}
 button.cd{cursor:pointer;font:inherit}
 .leftover{margin-top:14px}
-.leftover h3{margin:0 0 10px;font:700 17px/1.2 "Noto Serif SC",serif}
+.leftover h3{margin:0 0 10px;font:700 17px/1.2 "Noto Serif SC","Songti SC","STSong","SimSun",serif}
 .rv-row{display:grid;grid-template-columns:minmax(120px,200px) minmax(0,1fr);gap:8px 14px;align-items:center;padding:10px 0;border-top:1px dashed var(--line)}
 .rv-row:first-of-type{border-top:0}
 .rv-name{font-weight:700;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -113,10 +116,10 @@ button.cd{cursor:pointer;font:inherit}
 .choose{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
 aside{display:flex;flex-direction:column;gap:14px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
-.card h3{margin:0 0 8px;font:700 17px/1.2 "Noto Serif SC",serif}
+.card h3{margin:0 0 8px;font:700 17px/1.2 "Noto Serif SC","Songti SC","STSong","SimSun",serif}
 .team{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .team:first-of-type{border-top:0}
-.team .lvn{font:900 30px/1 "Noto Serif SC",serif;margin-left:auto}
+.team .lvn{font:900 30px/1 "Noto Serif SC","Songti SC","STSong","SimSun",serif;margin-left:auto}
 .team .who{font-size:13px;color:var(--sub)}
 .log{list-style:none;margin:0;padding:0;font-size:14px;max-height:280px;overflow:auto}
 .log li{padding:4px 0;border-top:1px dashed var(--line)}
@@ -129,7 +132,7 @@ aside{display:flex;flex-direction:column;gap:14px}
 .seat small{font-weight:400;font-size:13px;opacity:.85}
 .info{grid-area:info;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center}
 .info p{margin:0;font-size:14px;color:#d8e8dd}
-.info .lv{font:900 34px/1 "Noto Serif SC",serif;color:var(--gold)}
+.info .lv{font:900 34px/1 "Noto Serif SC","Songti SC","STSong","SimSun",serif;color:var(--gold)}
 .note{padding:10px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);margin-bottom:12px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d2a22;color:#fff;padding:10px 18px;border-radius:12px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:9;max-width:90vw}
 .res{list-style:none;padding:0;margin:0;font-size:15px}
@@ -140,7 +143,7 @@ aside{display:flex;flex-direction:column;gap:14px}
 .pos-top .bubble{top:auto;bottom:-12px;transform:translate(-50%,100%);animation:none}
 .pos-top .bubble::after{bottom:auto;top:-7px;border-top:0;border-bottom:7px solid #fffdf7}
 @keyframes pop{from{transform:translate(-50%,-100%) scale(.6);opacity:0}}
-#chatpanel h4{margin:0 0 8px;font:700 15px/1.2 "Noto Serif SC",serif}
+#chatpanel h4{margin:0 0 8px;font:700 15px/1.2 "Noto Serif SC","Songti SC","STSong","SimSun",serif}
 .emos,.says{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .emos button{font-size:26px;width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
 .stks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -721,7 +724,9 @@ import { getFirestore, doc, onSnapshot, runTransaction, setDoc } from "https://w
 {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const rand = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+// randUsed：本地先算结果时，如果用到了随机数（洗牌发牌），就不提前显示，等数据库的结果
+let randUsed = false;
+const rand = () => { randUsed = true; return crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296; };
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 let db = null, uid = null, ready = false, fatal = null;
 let nick = ls.get('gd-nick', '');
@@ -1088,12 +1093,12 @@ function onChat(r, list) {
     seen.add(m.id);
     if (!chatInit[r]) continue;
     if (m.kind === 'act') { if (r === room) setTimeout(() => throwFx(m.item, m.seat, m.to), 0); continue; }
-    bubbles[r + ':' + m.seat] = { kind: m.kind, text: m.text, p: m.p, start: Date.now(), until: Date.now() + 4000 }; setTimeout(render, 4100); if (r === room) fresh = true;
+    bubbles[r + ':' + m.seat] = { kind: m.kind, text: m.text, p: m.p, start: Date.now(), until: Date.now() + 4000 }; setTimeout(updateBubbles, 4100); if (r === room) fresh = true;
   }
   chatInit[r] = true;
   chats[r] = list;
   if (fresh) sfx('ding');
-  render();
+  if (r === room) { updateBubbles(); renderSide(); }
 }
 function buildChat() {
   const keep = $('#chatIn') ? $('#chatIn').value : '';
@@ -1264,13 +1269,43 @@ setInterval(() => {
   if (sig !== offSig) { offSig = sig; render(); }
 }, 5000);
 
-function render() {
-  const st = cur();
+// ================= 局部更新（只改变化的那一小块，手机上更流畅） =================
+// 顶部房间按钮上的人数
+function renderTabs() {
   document.querySelectorAll('.tab[data-r]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.r === room));
   for (const r of ['r1', 'r2']) {
     const s = states[r], n = s ? s.seats.filter(Boolean).length : 0;
     $('#c' + r[1]).textContent = s && s.phase !== 'lobby' ? T('inGame') : T('people', { n });
   }
+}
+// 只重画手牌区（点牌、滑动选牌、理牌时用），牌桌和侧边栏不动
+function renderHand() {
+  const st = cur(), me = st.seats.indexOf(uid);
+  const el = document.querySelector('#stage .handwrap');
+  if (!ready || fatal || !el || !st.g || me < 0 || st.phase === 'lobby') { render(); return; }
+  el.outerHTML = handHTML(st, me);
+}
+// 只重画右侧栏（聊天记录等）
+function renderSide() {
+  if (!ready || fatal) return;
+  const st = cur();
+  $('#side').innerHTML = sideHTML(st, st.seats.indexOf(uid));
+}
+// 只更新各个座位上的聊天气泡
+function updateBubbles() {
+  if (!ready || fatal) return;
+  document.querySelectorAll('#stage .pl[data-seat]').forEach((pl) => {
+    const s = +pl.dataset.seat, b = bubbles[room + ':' + s];
+    const live = b && b.until >= Date.now();
+    const old = pl.querySelector(':scope > .bubble');
+    if (old && live && +old.dataset.t === b.start) return;
+    if (old) old.remove();
+    if (live) { const html = bubbleHTML(s); if (html) { pl.insertAdjacentHTML('afterbegin', html); pl.firstElementChild.dataset.t = b.start; } }
+  });
+}
+function render() {
+  const st = cur();
+  renderTabs();
   renderSnd();
   if (fatal) { $('#stage').innerHTML = `<div class="note">${esc(T(fatal.k, fatal.p))}</div>`; $('#side').innerHTML = ''; return; }
   if (!ready) return;
@@ -1477,10 +1512,38 @@ async function txWrite(col, r, fn) {
     if (v != null) tx.set(ref, { s: JSON.stringify(v) });
   });
 }
+// ================= 乐观更新 =================
+// 点了以后，先用本机的牌局状态算出结果，马上显示（不用等数据库来回）；
+// 同时照常把操作交给数据库。数据库的结果回来后以数据库为准；万一失败（比如两个人同时点），就退回数据库的状态并提示。
+const server = {}, optimistic = {};
+const OPT_HOLD = 6000;
+function rollback(r, o) {
+  if (o && optimistic[r] !== o) return;
+  optimistic[r] = null;
+  if (server[r] === undefined) return;
+  states[r] = server[r];
+  if (r === room) onState(); else renderTabs();
+}
 async function mutate(fn) {
   if (!db || !uid) { toast(T('noDb')); return; }
+  const r = room;
+  let o = null;
   try {
-    await txWrite('rooms', room, (st0) => {
+    const st = JSON.parse(JSON.stringify(states[r] || G.fresh())); const v = st.v || 0;
+    st._now = Date.now();
+    randUsed = false;
+    const next = fn(st);
+    if (next && !randUsed) {
+      delete next._now; next.v = v + 1;
+      o = optimistic[r] = { v: next.v, at: Date.now() };
+      states[r] = next;
+      handleEvent(r, next);
+      onState();
+      setTimeout(() => rollback(r, o), OPT_HOLD + 500);
+    }
+  } catch (e) { /* 本机判断不合法：交给数据库判断并提示 */ }
+  try {
+    await txWrite('rooms', r, (st0) => {
       const st = st0 || G.fresh(); const v = st.v || 0;
       st._now = Date.now();
       const next = fn(st);
@@ -1489,6 +1552,7 @@ async function mutate(fn) {
     });
     return true;
   } catch (e) {
+    if (o) rollback(r, o);
     toast(e && e.code === 'permission-denied' ? T('denied') : errText(e));
   }
 }
@@ -1529,7 +1593,7 @@ function endDrag() {
   if (cur().phase === 'tribute') { const id = [...d.ids].pop(); sel = sel.has(id) && d.ids.size === 1 ? new Set() : new Set([id]); }
   else for (const id of d.ids) d.adding ? sel.add(id) : sel.delete(id);
   choice = null;
-  render();
+  renderHand();
 }
 document.addEventListener('pointerup', endDrag);
 document.addEventListener('pointercancel', endDrag);
@@ -1537,7 +1601,7 @@ document.addEventListener('pointercancel', endDrag);
 document.addEventListener('click', async (e) => {
   const cardBtn = e.target.closest('button.cd[data-id]');
   if (cardBtn) {
-    if (e.detail === 0) { const id = +cardBtn.dataset.id; sel.has(id) ? sel.delete(id) : sel.add(id); choice = null; render(); }
+    if (e.detail === 0) { const id = +cardBtn.dataset.id; sel.has(id) ? sel.delete(id) : sel.add(id); choice = null; renderHand(); }
     return;
   }
   const t = e.target.closest('[data-act]');
@@ -1551,12 +1615,12 @@ document.addEventListener('click', async (e) => {
   if (a === 'throw') { sendThrow(t.dataset.item, +t.dataset.to); return; }
   if (a === 'say') { sendChat('text', I18N.zh.phrases[+t.dataset.v], +t.dataset.v); return; }
   if (a === 'room') { room = t.dataset.r; history.replaceState(null, '', room === 'r2' ? '#room2' : '#room1'); sel.clear(); choice = null; onState(); return; }
-  if (a === 'clear') { sel.clear(); choice = null; render(); return; }
+  if (a === 'clear') { sel.clear(); choice = null; renderHand(); return; }
   if (a === 'tostore' || a === 'unstore') {
     const hand = st.g.hands[me];
     let gs = getGroups(hand).map((g) => g.filter((id) => !sel.has(id)));
     if (a === 'tostore') gs.push(G.sortHand([...sel], st.g.L));
-    setGroups(gs); sel.clear(); choice = null; render(); return;
+    setGroups(gs); sel.clear(); choice = null; renderHand(); return;
   }
   if (a === 'sit') { if (!needNick()) return; return mutate((s) => withName(G.sit(s, uid, +t.dataset.i))); }
   if (a === 'claim') {
@@ -1583,8 +1647,8 @@ document.addEventListener('click', async (e) => {
   if (a === 'vote') return mutate((s) => G.vote(s, uid, true));
   if (a === 'unvote') return mutate((s) => G.vote(s, uid, false));
   if (a === 'reset') return mutate((s) => G.vote(s, uid, true));
-  if (a === 'tribute') { const id = [...sel][0]; if (await mutate((s) => G.giveTribute(s, uid, id))) { sel.clear(); render(); } return; }
-  if (a === 'back') { const id = [...sel][0]; if (await mutate((s) => G.giveBack(s, uid, id))) { sel.clear(); render(); } return; }
+  if (a === 'tribute') { const id = [...sel][0]; if (await mutate((s) => G.giveTribute(s, uid, id))) { renderHand(); } return; }
+  if (a === 'back') { const id = [...sel][0]; if (await mutate((s) => G.giveBack(s, uid, id))) { renderHand(); } return; }
   if (a === 'play' || a === 'playas') {
     const ids = [...sel];
     let type = null;
@@ -1594,10 +1658,10 @@ document.addEventListener('click', async (e) => {
         const four = st.g.last && st.g.last.type === 'plate' && G.analyze(ids, st.g.L).some((o) => o.type === 'bomb' && o.n === 4);
         toast(four ? T('plateNeeds5') : D().err[st.g.last ? 'cantBeat' : 'invalidType']); return;
       }
-      if (opts.length > 1) { choice = opts; render(); return; }
+      if (opts.length > 1) { choice = opts; renderHand(); return; }
       type = opts[0].type;
     } else type = t.dataset.t;
-    if (await mutate((s) => G.play(s, uid, ids, type))) { sel.clear(); choice = null; render(); }
+    if (await mutate((s) => G.play(s, uid, ids, type))) { choice = null; renderHand(); }
   }
 });
 
@@ -1622,11 +1686,19 @@ renderSnd();
         onSnapshot(doc(db, 'chat', r), (snap) => onChat(r, snap.exists() ? JSON.parse(snap.data().s) : []), () => {});
         onSnapshot(doc(db, 'rooms', r), (snap) => {
           clearTimeout(timer);
+          const first = !ready || !!fatal;
           ready = true; fatal = null;
-          states[r] = snap.exists() ? JSON.parse(snap.data().s) : null;
-          if (states[r]) checkKicked(r, states[r]);
-          if (states[r]) handleEvent(r, states[r]); else evSeen[r] = 0;
-          onState();
+          const sv = snap.exists() ? JSON.parse(snap.data().s) : null;
+          server[r] = sv;
+          // 自己刚做的操作还没写进数据库：先不让旧数据盖掉屏幕上的结果
+          const o = optimistic[r];
+          if (o && sv && (sv.v || 0) < o.v && Date.now() - o.at < OPT_HOLD) { if (first) onState(); return; }
+          optimistic[r] = null;
+          states[r] = sv;
+          if (sv) checkKicked(r, sv);
+          if (sv) handleEvent(r, sv); else evSeen[r] = 0;
+          // 别的房间有变化：只更新顶部房间按钮上的人数，不重画牌桌
+          if (r === room || first) onState(); else renderTabs();
         }, (e) => { clearTimeout(timer); fatal = { k: 'readFail', p: { c: e.code } }; render(); });
       }
     });
