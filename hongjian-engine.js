@@ -151,6 +151,43 @@ const H = (() => {
     st.ev = { k: (st.ev ? st.ev.k : 0) + 1, kind: 'quit', u: uid, name };
     return st;
   }
+  // ---------- 请人离座 ----------
+  // 只能在没有正在打的一局时：选座大厅、一局结束后、整盘结束后
+  // 投票：在座的其他人里有 2 人同意（其他在座的人不到 2 个时，全部同意）就请他离座
+  // 离线一键请离：页面判断对方离线超过 1 分钟后，任何填了昵称的人点一下就行（不用入座）
+  // 一盘还没打完（一局结束后/整盘结束后）时请人离座：和“离开牌桌”一样，整盘分数清零，回到选座大厅
+  const canKick = (st) => st.phase === 'lobby' || st.phase === 'roundEnd' || st.phase === 'matchEnd';
+  const kickNeed = (st, target) => Math.min(2, st.seats.filter((x, i) => x && i !== target).length);
+  // expect：页面上看到的这个座位上的人（防止刚好换了人，误请了别人）
+  function kick(st, uid, target, on, offline, expect) {
+    if (!canKick(st)) throw E('kickOnlyBetween');
+    const u = st.seats[target];
+    if (!u || u === uid || (expect && u !== expect)) throw E('cantKick');
+    if (offline) { removeSeat(st, target, 'kickOff', uid); return st; }
+    const s = needSeat(st, uid);
+    st.kicks = st.kicks || {};
+    const list = (st.kicks[target] || []).filter((x) => x !== uid && x !== u && st.seats.includes(x));
+    if (on) list.push(uid);
+    st.kicks[target] = list;
+    const need = kickNeed(st, target);
+    if (on) log(st, 'kickVote', { s, t: target, n: list.length, m: need });
+    if (on && list.length >= need) removeSeat(st, target, 'kicked', uid);
+    return st;
+  }
+  function removeSeat(st, target, why, by) {
+    const u = st.seats[target];
+    const name = (st.names || {})[u] || '';
+    const mid = st.phase !== 'lobby';
+    st.seats[target] = null;
+    st.ready = (st.ready || []).filter((x) => x !== u);
+    st.votes = (st.votes || []).filter((x) => x !== u);
+    st.kicks = {};
+    if (mid) Object.assign(st, { phase: 'lobby', g: null, paused: null, ready: [], votes: [], scores: [0, 0, 0, 0], round: 0, winner: null, prev: null });
+    log(st, why, { name });
+    if (mid) log(st, 'kickReset');
+    st.kicked = (st.kicked || []).filter((x) => x.u !== u).concat([{ u, at: now(st) }]).slice(-10);
+    st.ev = { k: (st.ev ? st.ev.k : 0) + 1, kind: 'kick', u, name, by };
+  }
   function start(st, uid, rng) {
     if (st.phase !== 'lobby') throw E('started');
     if (st.seats.some((s) => !s)) throw E('needFour');
@@ -180,6 +217,7 @@ const H = (() => {
     st.g = g;
     st.votes = [];
     st.ready = [];
+    st.kicks = {};
     if (first) {
       st.phase = 'play';
       g.turn = hands.findIndex((h) => h.includes(HEART3));
@@ -483,7 +521,7 @@ const H = (() => {
   }
 
   return {
-    card, val, cv, isA, isRedA, vname, cardName, sortHand, analyze, beats, options, fresh, sit, leave, quit, start, deal, setReady, vote, toLobby,
+    card, val, cv, isA, isRedA, vname, cardName, sortHand, analyze, beats, options, fresh, sit, leave, quit, kick, kickNeed, canKick, start, deal, setReady, vote, toLobby,
     play, pass, timeout, pause, resume, giveTribute, giveBack, wantCard, tribTimeout, topInfo, validTop,
     HEART3, RED_A, TRIB_SECS, RET_SECS, TURN_SECS, TARGET, POS, SUIT_CH,
   };

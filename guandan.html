@@ -192,6 +192,13 @@ aside{display:flex;flex-direction:column;gap:14px}
 .endres{margin-top:14px;padding:16px 18px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .endres .res{text-align:left}
 @media(max-width:600px){.endgrid,.endgrid.three{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "left" "right" "bot"}}
+
+/* 在线状态、请人离座 */
+.seatw{display:flex;flex-direction:column;gap:6px;min-width:0}
+.seatw .seat{width:100%}
+.offtag{display:inline-block;margin-left:6px;padding:0 7px;border-radius:6px;background:#5f6368;color:#fff;font-size:12px;font-weight:700;line-height:1.6;vertical-align:middle}
+.kickbtn{margin-top:4px;color:#fff;border-color:rgba(255,255,255,.45)}
+.seatw .kickbtn{margin-top:0;align-self:center}
 </style>
 </head>
 <body>
@@ -373,6 +380,43 @@ const G = (() => {
     st.ready = (st.ready || []).filter((x) => x !== uid);
     return st;
   }
+  // ---------- 请人离座 ----------
+  // 只能在没有正在打的一局时：选座大厅、一局结束后、整盘结束后
+  // 投票：在座的其他人里有 2 人同意（其他在座的人不到 2 个时，全部同意）就请他离座
+  // 离线一键请离：页面判断对方离线超过 1 分钟后，任何填了昵称的人点一下就行（不用入座）
+  // 一盘还没打完时请人离座：整盘作废（级数回到 2），大家回到选座大厅
+  const canKick = (st) => st.phase === 'lobby' || st.phase === 'roundEnd' || st.phase === 'matchEnd';
+  const kickNeed = (st, target) => Math.min(2, st.seats.filter((x, i) => x && i !== target).length);
+  // expect：页面上看到的这个座位上的人（防止刚好换了人，误请了别人）
+  function kick(st, uid, target, on, offline, expect) {
+    if (!canKick(st)) throw E('kickOnlyBetween');
+    const u = st.seats[target];
+    if (!u || u === uid || (expect && u !== expect)) throw E('cantKick');
+    if (offline) { removeSeat(st, target, 'kickOff', uid); return st; }
+    const s = needSeat(st, uid);
+    st.kicks = st.kicks || {};
+    const list = (st.kicks[target] || []).filter((x) => x !== uid && x !== u && st.seats.includes(x));
+    if (on) list.push(uid);
+    st.kicks[target] = list;
+    const need = kickNeed(st, target);
+    if (on) log(st, 'kickVote', { s, t: target, n: list.length, m: need });
+    if (on && list.length >= need) removeSeat(st, target, 'kicked', uid);
+    return st;
+  }
+  function removeSeat(st, target, why, by) {
+    const u = st.seats[target];
+    const name = (st.names || {})[u] || '';
+    const mid = st.phase !== 'lobby';
+    st.seats[target] = null;
+    st.ready = (st.ready || []).filter((x) => x !== u);
+    st.votes = (st.votes || []).filter((x) => x !== u);
+    st.kicks = {};
+    if (mid) Object.assign(st, { phase: 'lobby', g: null, paused: null, ready: [], votes: [], levels: [2, 2], aFails: [0, 0], round: 0, winner: null, prev: null });
+    log(st, why, { name });
+    if (mid) log(st, 'kickReset');
+    st.kicked = (st.kicked || []).filter((x) => x.u !== u).concat([{ u, at: Date.now() }]).slice(-10);
+    st.ev = { k: (st.ev ? st.ev.k : 0) + 1, kind: 'kick', u, name, by };
+  }
   function start(st, uid, rng) {
     if (st.phase !== 'lobby') throw E('started');
     if (st.seats.some((s) => !s)) throw E('needFour');
@@ -407,6 +451,7 @@ const G = (() => {
     st.phase = 'play';
     st.votes = [];
     st.ready = [];
+    st.kicks = {};
     if (first) {
       const s = hands.findIndex((h) => h.includes(MARKED));
       g.turn = s;
@@ -652,12 +697,13 @@ const G = (() => {
     return st;
   }
 
-  return { card, isWild, val, team, partner, rname, cardName, sortHand, analyze, beats, describe, keyName, fresh, sit, leave, start, giveBack, giveTribute, tributeChoices, play, pass, timeout, pause, resume, setReady, nextRound, vote, options, topCard, MARKED, POS, TEAM, SUIT_CH };
+  return { card, isWild, val, team, partner, rname, cardName, sortHand, analyze, beats, describe, keyName, fresh, sit, leave, kick, kickNeed, canKick, start, giveBack, giveTribute, tributeChoices, play, pass, timeout, pause, resume, setReady, nextRound, vote, options, topCard, MARKED, POS, TEAM, SUIT_CH };
 })();
 
 
 </script>
 <script src="stickers.js"></script>
+<script src="presence.js"></script>
 <script type="module">
 // ======== 把 Firebase 给你的配置粘贴到下面的大括号里 ========
 const firebaseConfig = {
@@ -671,7 +717,7 @@ const firebaseConfig = {
 // ============================================================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, onSnapshot, runTransaction, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -692,6 +738,7 @@ const lobbyVol = () => MAXV.lobby * vol.music / 100;
 // ================= 语言 / Language =================
 const I18N = {
   zh: {
+    offTag: '离线', kickBtn: '请他离座', unkickBtn: '取消请离', kickOffBtn: '已离线 · 一键请离', kickToast: '{name} 被请离了座位', youKicked: '你之前被请离了座位（可能是离线太久）。想玩的话重新坐下就行',
     title: '掼蛋 · 好友联机', hub: '← 大厅', h1: '掼蛋', sub: '好友联机 · 我们的规则', room1: '1号房间', room2: '2号房间', inGame: '对局中', people: '{n}/4人',
     nick: '你的昵称', nickPh: '例如：James', nickHint: '入座前先填好', music: '背景音乐', sfx: '音效', voice: '语音报牌', volAria: '{x}音量', connecting: '正在连接牌桌…',
     langBtn: 'English', empty: '空座', player: '玩家', you: '（你）', teams: ['A队', 'B队'], pos: ['头游', '二游', '三游', '末游'],
@@ -721,18 +768,19 @@ const I18N = {
     types: { single: '单张', pair: '对子', triple: '三张', full: '三带二', straight: '顺子', tube: '三连对', plate: '钢板', kings: '四王炸', bomb: '{n}张炸', sf: '同花顺', royal: '顶同' },
     keyTo: '到{r}', and: '和', plateNeeds5: '钢板要用5张或以上的炸弹才能管，4张炸不行', readyBtn: '准备', readyNext: '准备下一局', unready: '取消准备', readyTag: '已准备', readyCount: '已准备 {n}/4', autoDeal: '4人都准备好后自动发牌', secs: '秒', pauseBtn: '暂停', resumeBtn: '继续游戏', pausedTitle: '牌局已暂停', pausedBy: '{name} 按了暂停。大家准备好后，任何一位玩家都可以点“继续游戏”。', pausedHint: '牌局暂停中，暂时不能出牌',
     phrases: ['快点出牌呀，等得我都饿了', '这把稳了！', '队友给力！', '我有炸，放心走', '先别炸，留着', '你走，我掩护', '要大牌，别给小的', '我要放大招了', '手气太差了……', '再来一盘！', '配合愉快，谢谢队友'],
-    err: { notSeated: '你还没有入座', inGameNoSwap: '游戏进行中，不能换座', seatTaken: '这个座位已经有人了', inGameNoLeave: '游戏进行中，不能离座', started: '游戏已经开始了',
+    err: { kickOnlyBetween: '只能在选座大厅、一局结束后或整盘结束后请人离座', cantKick: '不能请这个座位离开', notSeated: '你还没有入座', inGameNoSwap: '游戏进行中，不能换座', seatTaken: '这个座位已经有人了', inGameNoLeave: '游戏进行中，不能离座', started: '游戏已经开始了',
       needFour: '需要4个人坐满才能开始', notTribute: '现在不是进贡阶段', noTributeNeeded: '你不需要进贡', notInHand: '这张牌不在你手里', mustBeMax: '进贡必须是你手里最大的牌',
       notReturn: '现在不是还贡阶段', noReturnYet: '现在还不需要你还贡', returnSmall: '还贡要还一张10或以下的牌', cantPlay: '现在不能出牌', notYourTurn: '还没轮到你',
       playNotInHand: '出的牌不在你手里', cantBeat: '管不上，或者这不是有效的牌型', invalidType: '这不是有效的牌型', cantAct: '现在不能操作', mustLead: '你是先手，必须出牌',
       roundNotOver: '这一局还没结束', noResetNeeded: '现在不需要重置', paused: '牌局暂停中，请先继续游戏', cantPause: '现在不能暂停', cantReady: '现在不需要准备' },
-    log: { start: '新的一盘开始，两队都从2打起', first: '第1局打2，{s} 拿到★红桃3，先出牌', round: '第{r}局：打{L}（{team}的级）', anti: '{givers} 手里有两张大王，抗贡！{lead} 先出牌',
+    log: { kickVote: '{s} 申请请 {t} 离座（{n}/{m}）', kicked: '{name} 被投票请离了座位', kickOff: '{name} 已离线，被请离了座位', kickReset: '这一盘作废，两队级数回到2，大家回到选座大厅', start: '新的一盘开始，两队都从2打起', first: '第1局打2，{s} 拿到★红桃3，先出牌', round: '第{r}局：打{L}（{team}的级）', anti: '{givers} 手里有两张大王，抗贡！{lead} 先出牌',
       inner: '上一局是头游加末游，这局内贡', trib: '{from} 向 {to} 进贡 {card}', tribOut: '{from} 交出进贡牌 {card}', tribTo: '{from} 的 {card} 给 {to}', ret: '{s} 还给 {to} {card}',
       lead: '{s} 先出牌', out: '{s} 出完了，是{pos}', jiefeng: '{s} 接风', reset: '对局已重置，可以重新选座后开始', vote: '{s} 申请重置（{n}/4）', unvote: '{s} 取消了重置申请',
       autoPass: '{s} 超时，自动“不要”', autoPlay: '{s} 超时，自动出了 {card}', paused: '{s} 暂停了牌局', resumed: '{s} 继续了牌局',
       aDrop: '{team}连续3次打A没过，掉回2', aFail: '{team}打A没过（第{n}次）', win: '{team}过A，赢下整盘！', up: '{team}升{n}级：{lvFrom} → {lvTo}' },
   },
   en: {
+    offTag: 'Offline', kickBtn: 'Ask to leave', unkickBtn: 'Cancel request', kickOffBtn: 'Offline · remove', kickToast: '{name} was removed from their seat', youKicked: 'You were removed from your seat (maybe you were offline too long). Just sit down again to play.',
     title: 'Guandan · Play with Friends', hub: '← Lobby', h1: 'Guandan', sub: 'Online with friends · our house rules', room1: 'Room 1', room2: 'Room 2', inGame: 'in game', people: '{n}/4 seated',
     nick: 'Your nickname', nickPh: 'e.g. James', nickHint: 'Fill this in before taking a seat', music: 'Music', sfx: 'Sound effects', voice: 'Voice calls (Chinese)', volAria: '{x} volume', connecting: 'Connecting to the table…',
     langBtn: '中文', empty: 'Empty seat', player: 'Player', you: ' (you)', teams: ['Team A', 'Team B'], pos: ['1st out', '2nd out', '3rd out', 'Last out'],
@@ -762,12 +810,12 @@ const I18N = {
     types: { single: 'Single', pair: 'Pair', triple: 'Triple', full: 'Full house', straight: 'Straight', tube: 'Three pairs', plate: 'Steel plate', kings: 'Four Jokers', bomb: '{n}-card bomb', sf: 'Straight flush', royal: 'Royal flush' },
     keyTo: 'up to {r}', and: ' and ', plateNeeds5: 'A steel plate can only be beaten by a bomb of 5 or more cards — a 4-card bomb is not enough', readyBtn: 'Ready', readyNext: 'Ready for next round', unready: 'Cancel ready', readyTag: 'Ready', readyCount: '{n}/4 ready', autoDeal: 'cards are dealt once all 4 are ready', secs: 's', pauseBtn: 'Pause', resumeBtn: 'Resume game', pausedTitle: 'Game paused', pausedBy: '{name} paused the game. When everyone is ready, any player can tap “Resume game”.', pausedHint: 'The game is paused — no plays until it resumes',
     phrases: ["Hurry up, I'm getting hungry", "We've got this one!", 'Nice one, partner!', 'I have a bomb — go for it', "Don't bomb yet, save it", "You go, I'll cover you", 'Play high, not low', 'Big move incoming', 'My cards are awful…', 'One more match!', 'Great teamwork, thanks partner'],
-    err: { notSeated: "You haven't taken a seat", inGameNoSwap: "You can't change seats during a match", seatTaken: 'That seat is taken', inGameNoLeave: "You can't leave your seat during a match", started: 'The game has already started',
+    err: { kickOnlyBetween: 'You can only remove someone in the lobby or between rounds', cantKick: "You can't remove that seat", notSeated: "You haven't taken a seat", inGameNoSwap: "You can't change seats during a match", seatTaken: 'That seat is taken', inGameNoLeave: "You can't leave your seat during a match", started: 'The game has already started',
       needFour: 'All 4 seats must be filled to start', notTribute: "It's not the tribute stage", noTributeNeeded: "You don't need to pay tribute", notInHand: "That card isn't in your hand", mustBeMax: 'Tribute must be your highest card',
       notReturn: "It's not time to return a card", noReturnYet: "You don't need to return a card yet", returnSmall: 'The card you give back must be 10 or lower', cantPlay: "You can't play right now", notYourTurn: "It's not your turn",
       playNotInHand: "Those cards aren't in your hand", cantBeat: "That doesn't beat the last play, or isn't a valid combination", invalidType: "That isn't a valid combination", cantAct: "You can't do that right now", mustLead: "You're leading, so you must play",
       roundNotOver: "This round isn't over yet", noResetNeeded: 'No reset needed right now', paused: 'The game is paused — resume it first', cantPause: "You can't pause right now", cantReady: 'Nothing to get ready for right now' },
-    log: { start: 'New match — both teams start at 2', first: 'Round 1 at level 2 — {s} has the ★3♥ and leads', round: "Round {r}: playing {L} ({team}'s level)", anti: '{givers} hold both Big Jokers — tribute resisted! {lead} leads',
+    log: { kickVote: '{s} asked {t} to leave ({n}/{m})', kicked: '{name} was voted out of their seat', kickOff: '{name} was offline and removed from their seat', kickReset: 'The match was reset — both teams back to level 2, everyone returns to the lobby', start: 'New match — both teams start at 2', first: 'Round 1 at level 2 — {s} has the ★3♥ and leads', round: "Round {r}: playing {L} ({team}'s level)", anti: '{givers} hold both Big Jokers — tribute resisted! {lead} leads',
       inner: 'Last round finished 1st + last out — internal tribute this round', trib: '{from} pays {card} as tribute to {to}', tribOut: '{from} hands in {card} as tribute', tribTo: "{from}'s {card} goes to {to}", ret: '{s} gives {card} back to {to}',
       lead: '{s} leads', out: '{s} is out — {pos}', jiefeng: "{s} takes the lead for their partner", reset: 'Match reset — pick seats and start again', vote: '{s} requested a reset ({n}/4)', unvote: '{s} withdrew their reset request',
       autoPass: '{s} ran out of time — automatic pass', autoPlay: '{s} ran out of time — {card} played automatically', paused: '{s} paused the game', resumed: '{s} resumed the game',
@@ -791,7 +839,7 @@ function keyNameL(p, L) {
 }
 const trickLabel = (tk) => (tk.type ? describeL(tk) : tk.label || '');
 // 牌局记录：结构化条目按当前语言显示；旧版本存下的中文句子原样显示
-const SEATKEYS = ['s', 'to', 'from', 'lead'];
+const SEATKEYS = ['s', 'to', 'from', 'lead', 't'];
 function logHTML(st, e) {
   if (typeof e === 'string') return fmt(st, e);
   const tpl = D().log[e.k];
@@ -804,6 +852,7 @@ function logHTML(st, e) {
     if (k === 'card') return esc(cardNameL(v));
     if (k === 'team') return esc(teamName(v));
     if (k === 'pos') return esc(posName(v));
+    if (k === 'name') return '<b>' + esc(v || T('player')) + '</b>';
     if (k === 'L' || k === 'lvFrom' || k === 'lvTo') return esc(G.rname(v));
     return esc(v);
   });
@@ -957,6 +1006,7 @@ function handleEvent(r, st) {
   const ev = st.ev, prevK = evSeen[r];
   evSeen[r] = ev ? ev.k : 0;
   if (prevK === null || !ev || ev.k <= prevK || r !== room) return;
+  if (ev.kind === 'kick') { if (ev.u !== uid) toast(T('kickToast', { name: ev.name || T('player') })); return; }
   if (ev.kind === 'pass') { sfx('pass'); say(['不要', '过', '要不起'][ev.k % 3]); }
   else {
     sfx(ev.type === 'bomb' || ev.type === 'sf' || ev.type === 'kings' ? 'bomb' : 'card');
@@ -1181,6 +1231,39 @@ function cardEl(id, L, cls = '', mark = false, btn = false) {
 }
 const mini = (ids, L, mark) => `<div class="mini">${ids.map((i) => cardEl(i, L, '', mark)).join('')}</div>`;
 
+// ================= 在线状态、请人离座 =================
+let pres = null, offSig = '';
+const PROOMS = Object.keys(states);
+const isOff = (st, s) => !!(pres && st.seats[s] && st.seats[s] !== uid && pres.offline(room, st.seats[s]));
+const offTag = (st, s) => (isOff(st, s) ? `<span class="offtag">${esc(T('offTag'))}</span>` : '');
+// 离线的人：任何人一键请离；在线的人：在座的人投票（2 人同意）
+function kickHTML(st, s, me) {
+  const u = st.seats[s];
+  if (!u || u === uid || !uid || !G.canKick(st)) return '';
+  if (isOff(st, s)) return `<button type="button" class="btn ghost small kickbtn" data-act="kickoff" data-i="${s}" data-u="${esc(u)}">${esc(T('kickOffBtn'))}</button>`;
+  if (me < 0 || !(true)) return '';
+  const list = ((st.kicks || {})[s] || []).filter((x) => st.seats.includes(x));
+  const on = list.includes(uid), need = G.kickNeed(st, s);
+  return `<button type="button" class="btn ghost small kickbtn" data-act="${on ? 'unkick' : 'kick'}" data-i="${s}">${esc(T(on ? 'unkickBtn' : 'kickBtn'))}${list.length ? ` ${list.length}/${need}` : ''}</button>`;
+}
+// 被请离的人回来时提示一次
+function checkKicked(r, st) {
+  if (!uid || r !== room || st.seats.includes(uid)) return;
+  const k = (st.kicked || []).find((x) => x.u === uid);
+  if (!k) return;
+  const key = 'gd-kickseen:' + r;
+  if ((ls.get(key, 0) || 0) >= k.at) return;
+  ls.set(key, k.at);
+  toast(T('youKicked'));
+}
+// 每 5 秒看一下有没有人刚变成离线/回到在线
+setInterval(() => {
+  if (!ready || !pres) return;
+  const st = cur();
+  const sig = room + ':' + st.seats.map((u, i) => (isOff(st, i) ? 1 : 0)).join('');
+  if (sig !== offSig) { offSig = sig; render(); }
+}, 5000);
+
 function render() {
   const st = cur();
   document.querySelectorAll('.tab[data-r]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.r === room));
@@ -1211,8 +1294,8 @@ function lobbyHTML(st, me) {
   const full = st.seats.every(Boolean);
   const seats = [0, 1, 2, 3].map((i) => {
     const u = st.seats[i];
-    return `<button class="seat t${i % 2} ${u ? 'taken' : ''} ${u === uid ? 'me' : ''}" style="grid-area:s${i}" data-act="sit" data-i="${i}" ${u && u !== uid ? 'disabled' : ''}>
-      <span class="tg t${i % 2}">${esc(teamName(i % 2))}</span>${esc(seatName(st, i))}<small>${esc(u ? (u === uid ? T('mySeat') : T('taken')) : T('seatClick'))}</small>${isReady(st, i) ? `<span class="rdy">✓ ${esc(T('readyTag'))}</span>` : ''}</button>`;
+    return `<div class="seatw" style="grid-area:s${i}"><button class="seat t${i % 2} ${u ? 'taken' : ''} ${u === uid ? 'me' : ''}" data-act="sit" data-i="${i}" ${u && u !== uid ? 'disabled' : ''}>
+      <span class="tg t${i % 2}">${esc(teamName(i % 2))}</span>${esc(seatName(st, i))}${offTag(st, i)}<small>${esc(u ? (u === uid ? T('mySeat') : T('taken')) : T('seatClick'))}</small>${isReady(st, i) ? `<span class="rdy">✓ ${esc(T('readyTag'))}</span>` : ''}</button>${kickHTML(st, i, me)}</div>`;
   }).join('');
   const help = esc(T('lobbyHelp')).replace('{A}', `<b style="color:var(--a)">${esc(teamName(0))}</b>`).replace('{B}', `<b style="color:var(--b)">${esc(teamName(1))}</b>`);
   return `<div class="felt lobby">${seats}
@@ -1239,7 +1322,7 @@ function playerHTML(st, s, pos, me) {
   const name = seatName(st, s);
   const claim = me < 0 && uid ? `<button class="btn ghost small" data-act="claim" data-i="${s}">${esc(T('claim'))}</button>` : '';
   const acts = me >= 0 && s !== me ? `<div class="acts"><button type="button" data-act="throw" data-item="tomato" data-to="${s}" aria-label="${esc(T('tomatoAria', { name }))}" title="${esc(T('tomatoTitle'))}">🍅</button><button type="button" data-act="throw" data-item="coffee" data-to="${s}" aria-label="${esc(T('coffeeAria', { name }))}" title="${esc(T('coffeeTitle'))}">☕</button></div>` : '';
-  return `<div class="pl pos-${pos} ${turn ? 'turn' : ''}" data-seat="${s}">${bubbleHTML(s)}<div class="nm">${esc(name)}<span class="tg t${t}">${esc(teamName(t))}</span></div><div class="meta">${countHTML(st, s, me)}</div>${acts}${claim}</div>`;
+  return `<div class="pl pos-${pos} ${turn ? 'turn' : ''}" data-seat="${s}">${bubbleHTML(s)}<div class="nm">${esc(name)}${offTag(st, s)}<span class="tg t${t}">${esc(teamName(t))}</span></div><div class="meta">${countHTML(st, s, me)}</div>${acts}${claim}${kickHTML(st, s, me)}</div>`;
 }
 function slotHTML(st, s, pos) {
   const g = st.g, tk = g.trick[s];
@@ -1487,6 +1570,8 @@ document.addEventListener('click', async (e) => {
       return withName(s);
     });
   }
+  if (a === 'kick' || a === 'unkick') { const i = +t.dataset.i, on = a === 'kick'; return mutate((s) => G.kick(s, uid, i, on)); }
+  if (a === 'kickoff') { if (!needNick()) return; const i = +t.dataset.i, who = t.dataset.u; if (!isOff(st, i)) { render(); return; } return mutate((s) => withName(G.kick(s, uid, i, false, true, who))); }
   if (a === 'leave') return mutate((s) => G.leave(s, uid));
   if (a === 'start') return mutate((s) => withName(G.start(s, uid, rand)));
   if (a === 'next') return mutate((s) => G.nextRound(s, uid, rand));
@@ -1530,6 +1615,8 @@ renderSnd();
     onAuthStateChanged(auth, (u) => {
       if (!u || uid) return;
       uid = u.uid;
+      pres = Presence.create({ db, doc, setDoc, onSnapshot, rooms: PROOMS, getUid: () => uid, beatRooms: () => PROOMS.filter((r) => r === room || (states[r] && states[r].seats.includes(uid))) });
+      setTimeout(() => pres.beat(), 1500);
       buildChat();
       for (const r of ['r1', 'r2']) {
         onSnapshot(doc(db, 'chat', r), (snap) => onChat(r, snap.exists() ? JSON.parse(snap.data().s) : []), () => {});
@@ -1537,6 +1624,7 @@ renderSnd();
           clearTimeout(timer);
           ready = true; fatal = null;
           states[r] = snap.exists() ? JSON.parse(snap.data().s) : null;
+          if (states[r]) checkKicked(r, states[r]);
           if (states[r]) handleEvent(r, states[r]); else evSeen[r] = 0;
           onState();
         }, (e) => { clearTimeout(timer); fatal = { k: 'readFail', p: { c: e.code } }; render(); });

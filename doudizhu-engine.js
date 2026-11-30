@@ -185,23 +185,47 @@ const DDZ = (() => {
     log(st, on ? 'leaveLater' : 'stayOn', { s });
     return st;
   }
-  // 一局结束后，有人没点准备（比如直接关了网页）：其余在座的人都同意，就可以请他离座
-  function kick(st, uid, target, on) {
-    const s = needSeat(st, uid);
-    if (st.phase !== 'roundEnd') throw E('kickOnlyEnd');
+  // ---------- 请人离座 ----------
+  // 选座大厅里，或一局结束后（结算时）才能请人离座。
+  // 投票：在座的其他人里有 2 人同意（其他在座的人不到 2 个时，全部同意）就请他离座。
+  //   一局结束后投票请人：已经点了准备的人不能请；要等结算 30 秒后他还没准备才行。
+  // 离线一键请离：页面判断对方离线超过 1 分钟后，任何填了昵称的人点一下就行（不用入座、不用等）。
+  // 一局结束后被请离：分数照常保存，之后用同一个昵称回来坐下，分数接着算。
+  const canKick = (st) => st.phase === 'lobby' || st.phase === 'roundEnd';
+  const kickNeed = (st, target) => Math.min(2, st.seats.filter((x, i) => x && i !== target).length);
+  // expect：页面上看到的这个座位上的人（防止刚好换了人，误请了别人）
+  function kick(st, uid, target, on, offline, expect) {
+    if (!canKick(st)) throw E('kickOnlyEnd');
     const u = st.seats[target];
-    if (!u || target === s) throw E('cantKick');
-    if ((st.ready || []).includes(u)) throw E('kickReady');
-    // 留 2 秒余量：各人电脑的时钟可能差一点
-    if (on && st.prev && st.prev.at && now(st) - st.prev.at < KICK_WAIT * 1000 - 2000) throw E('kickWait');
+    if (!u || u === uid || (expect && u !== expect)) throw E('cantKick');
+    if (offline) { kickOut(st, target, 'kickOff', uid); return st; }
+    const s = needSeat(st, uid);
+    if (st.phase === 'roundEnd') {
+      if ((st.ready || []).includes(u)) throw E('kickReady');
+      // 留 2 秒余量：各人电脑的时钟可能差一点
+      if (on && st.prev && st.prev.at && now(st) - st.prev.at < KICK_WAIT * 1000 - 2000) throw E('kickWait');
+    }
     st.kicks = st.kicks || {};
     const list = (st.kicks[target] || []).filter((x) => x !== uid && x !== u && st.seats.includes(x));
     if (on) list.push(uid);
     st.kicks[target] = list;
-    const others = st.seats.filter((x, i) => x && i !== target);
-    if (on) log(st, 'kickVote', { s, t: target, n: list.length, m: others.length });
-    if (others.length && others.every((x) => list.includes(x))) vacate(st, target, 'kicked');
+    const need = kickNeed(st, target);
+    if (on) log(st, 'kickVote', { s, t: target, n: list.length, m: need });
+    if (on && list.length >= need) kickOut(st, target, 'kicked', uid);
     return st;
+  }
+  function kickOut(st, target, why, by) {
+    const u = st.seats[target];
+    const name = (st.names && st.names[u]) || '';
+    if (st.phase === 'roundEnd') vacate(st, target, why);
+    else {
+      log(st, why + 'L', { s: target });
+      st.seats[target] = null;
+      st.ready = (st.ready || []).filter((x) => x !== u);
+      st.kicks = {};
+    }
+    st.kicked = (st.kicked || []).filter((x) => x.u !== u).concat([{ u, at: now(st) }]).slice(-10);
+    evPush(st, { kind: 'kick', u, name, by });
   }
   function start(st, uid, rng) {
     if (st.phase !== 'lobby') throw E('started');
@@ -467,7 +491,7 @@ const DDZ = (() => {
   }
 
   return {
-    card, val, cv, vname, cardName, sortHand, analyze, beats, options, fresh, sit, leave, leaveLater, kick, start, deal, setReady, vote, toLobby,
+    card, val, cv, vname, cardName, sortHand, analyze, beats, options, fresh, sit, leave, leaveLater, kick, kickNeed, canKick, start, deal, setReady, vote, toLobby,
     bid, bidOptions, double, play, pass, timeout, dblTimeout, pause, resume, mult, settle,
     N, BASE, KICK_WAIT, TURN_SECS, BID_SECS, DBL_SECS, REVEAL_MS, SUIT_CH,
   };
