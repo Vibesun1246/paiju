@@ -202,6 +202,21 @@ aside{display:flex;flex-direction:column;gap:14px}
 .offtag{display:inline-block;margin-left:6px;padding:0 7px;border-radius:6px;background:#5f6368;color:#fff;font-size:12px;font-weight:700;line-height:1.6;vertical-align:middle}
 .kickbtn{margin-top:4px;color:#fff;border-color:rgba(255,255,255,.45)}
 .seatw .kickbtn{margin-top:0;align-self:center}
+
+/* 进贡 / 还贡亮牌 */
+.panel.tanim{background:rgba(6,30,18,.8)}
+.tanim .tis{display:flex;flex-wrap:wrap;gap:18px 34px;justify-content:center}
+.tanim .ti{display:flex;flex-direction:column;align-items:center;gap:8px}
+.tanim .tw{font-size:14px;color:#e2efe6}
+.tanim .tc .cd{margin-left:0;width:64px;height:92px;box-shadow:0 0 0 3px var(--gold),0 10px 24px rgba(0,0,0,.45);animation:tpop .35s ease-out}
+.tanim .tc .cd b{font-size:22px}.tanim .tc .cd i{font-size:24px}
+@keyframes tpop{from{transform:scale(.4) rotate(-8deg);opacity:0}}
+.tfly{position:fixed;z-index:30;pointer-events:none;display:flex;align-items:center;justify-content:center}
+.tfly .cd{margin-left:0;width:64px;height:92px;box-shadow:0 0 0 3px var(--gold),0 10px 24px rgba(0,0,0,.45)}
+.tfly .cd b{font-size:22px}.tfly .cd i{font-size:24px}
+.cd.cand{box-shadow:0 0 0 3px var(--gold),0 2px 6px rgba(0,0,0,.35)}
+.cd.fresh{box-shadow:0 0 0 3px var(--gold),0 0 16px rgba(232,180,58,.9)}
+@media(prefers-reduced-motion:reduce){.tanim .tc .cd{animation:none}}
 </style>
 </head>
 <body>
@@ -476,44 +491,44 @@ const G = (() => {
       log(st, 'anti', { givers, lead: o[0] });
       return;
     }
-    g.trib = pairs.map(([from, to]) => ({ from, to, id: null, ret: null }));
+    // pid / rp：已经选好、但还没交出去的进贡牌 / 还贡牌（所有人都选好后才一起亮出来、交给对方）
+    g.trib = pairs.map(([from, to]) => ({ from, to, id: null, ret: null, pid: null, rp: null }));
     if (pp === 3) log(st, 'inner');
     st.phase = 'tribute';
     g.turn = -1;
-    // 最大的牌只有一种牌面时自动进贡，不用等
-    for (const t of g.trib) {
-      const c = tributeChoices(hands[t.from], L);
-      const faces = new Set(c.map((id) => cardName(id)));
-      if (faces.size === 1) doTribute(st, t, c[0]);
-    }
   }
   function tributeChoices(h, L) {
     const mx = Math.max(...h.map((id) => val(card(id).r, L)));
     return h.filter((id) => val(card(id).r, L) === mx);
   }
+  // 进贡、还贡亮牌后，牌桌上展示约 1.8 秒，再飞进对方手里；出牌倒计时等动画放完才开始
+  const REVEAL_MS = 2600;
   function doTribute(st, t, id) {
     const g = st.g;
     g.hands[t.from].splice(g.hands[t.from].indexOf(id), 1);
-    t.id = id;
-    if (t.to != null) {
-      g.hands[t.to].push(id);
-      log(st, 'trib', { from: t.from, to: t.to, card: id });
-      return;
+    t.pid = id;
+    log(st, 'tribPicked', { from: t.from });
+    if (g.trib.some((x) => x.id == null && x.pid == null)) return;
+    // 所有进贡牌都选好了。两张时：大的给头游，小的给二游（一样大时三游的给头游）
+    if (g.recv && g.trib.length === 2) {
+      const [a, b] = g.trib, cid = (x) => (x.pid != null ? x.pid : x.id);
+      const big = val(card(cid(b)).r, g.L) > val(card(cid(a)).r, g.L) ? b : a;
+      const small = big === a ? b : a;
+      big.to = g.recv[0]; small.to = g.recv[1];
     }
-    log(st, 'tribOut', { from: t.from, card: id });
-    if (g.trib.some((x) => x.id == null)) return;
-    // 两张进贡牌都交出后：大的给头游，小的给二游（一样大时三游的给头游）
-    const [a, b] = g.trib;
-    const big = val(card(b.id).r, g.L) > val(card(a.id).r, g.L) ? b : a;
-    const small = big === a ? b : a;
-    big.to = g.recv[0]; small.to = g.recv[1];
-    for (const x of [big, small]) { g.hands[x.to].push(x.id); log(st, 'tribTo', { from: x.from, to: x.to, card: x.id }); }
+    for (const x of g.trib) {
+      if (x.pid == null) continue;
+      x.id = x.pid; x.pid = null;
+      g.hands[x.to].push(x.id);
+      log(st, 'trib', { from: x.from, to: x.to, card: x.id });
+    }
+    g.tribAt = now(st);
   }
   function giveTribute(st, uid, id) {
     if (st.phase !== 'tribute') throw E('notTribute');
     notPaused(st);
     const s = needSeat(st, uid), g = st.g;
-    const t = g.trib.find((x) => x.from === s && x.id == null);
+    const t = g.trib.find((x) => x.from === s && x.id == null && x.pid == null);
     if (!t) throw E('noTributeNeeded');
     if (!g.hands[s].includes(id)) throw E('notInHand');
     if (!tributeChoices(g.hands[s], g.L).includes(id)) throw E('mustBeMax');
@@ -524,20 +539,28 @@ const G = (() => {
     if (st.phase !== 'tribute') throw E('notReturn');
     notPaused(st);
     const s = needSeat(st, uid), g = st.g;
-    const t = g.trib.find((x) => x.to === s && x.to != null && x.id != null && x.ret == null);
+    if (g.trib.some((x) => x.id == null || x.to == null)) throw E('noReturnYet');
+    const t = g.trib.find((x) => x.to === s && x.ret == null && x.rp == null);
     if (!t) throw E('noReturnYet');
     const h = g.hands[s];
     if (!h.includes(id)) throw E('notInHand');
     if (h.some((x) => card(x).r <= 10) && !(card(id).r <= 10)) throw E('returnSmall');
     h.splice(h.indexOf(id), 1);
-    g.hands[t.from].push(id);
-    t.ret = id;
-    log(st, 'ret', { s, to: t.from, card: id });
-    if (g.trib.every((x) => x.ret != null)) {
+    t.rp = id;
+    log(st, 'retPicked', { s });
+    if (g.trib.every((x) => x.ret != null || x.rp != null)) {
+      for (const x of g.trib) {
+        if (x.rp == null) continue;
+        x.ret = x.rp; x.rp = null;
+        g.hands[x.from].push(x.ret);
+        log(st, 'ret', { s: x.to, to: x.from, card: x.ret });
+      }
+      g.retAt = now(st);
       st.phase = 'play';
       const lead = (g.trib.find((x) => g.recv ? x.to === g.recv[0] : true) || g.trib[0]).from;
       g.turn = lead;
       stamp(st);
+      g.turnAt += REVEAL_MS;
       log(st, 'lead', { s: lead });
     }
     return st;
@@ -700,7 +723,7 @@ const G = (() => {
     return st;
   }
 
-  return { card, isWild, val, team, partner, rname, cardName, sortHand, analyze, beats, describe, keyName, fresh, sit, leave, kick, kickNeed, canKick, start, giveBack, giveTribute, tributeChoices, play, pass, timeout, pause, resume, setReady, nextRound, vote, options, topCard, MARKED, POS, TEAM, SUIT_CH };
+  return { card, isWild, val, team, partner, rname, cardName, sortHand, analyze, beats, describe, keyName, fresh, sit, leave, kick, kickNeed, canKick, start, giveBack, giveTribute, tributeChoices, REVEAL_MS, play, pass, timeout, pause, resume, setReady, nextRound, vote, options, topCard, MARKED, POS, TEAM, SUIT_CH };
 })();
 
 
@@ -771,7 +794,7 @@ const I18N = {
     emoTitle: '表情和快捷短语', emoAria: '发送表情 {e}', chatPh: '自己说点什么（最多20字）', send: '发送', seatFirst: '入座后才能发消息', tooFast: '发得太快了，歇一下',
     coffeeLabel: '请喝一杯卡布奇诺 ☕', actTomato: '向 {name} 扔了一个番茄', actCoffee: '给 {name} 倒了一杯卡布奇诺', yourTurnTitle: '轮到你了 · ',
     types: { single: '单张', pair: '对子', triple: '三张', full: '三带二', straight: '顺子', tube: '三连对', plate: '钢板', kings: '四王炸', bomb: '{n}张炸', sf: '同花顺', royal: '顶同' },
-    keyTo: '到{r}', and: '和', plateNeeds5: '钢板要用5张或以上的炸弹才能管，4张炸不行', readyBtn: '准备', readyNext: '准备下一局', unready: '取消准备', readyTag: '已准备', readyCount: '已准备 {n}/4', autoDeal: '4人都准备好后自动发牌', secs: '秒', pauseBtn: '暂停', resumeBtn: '继续游戏', pausedTitle: '牌局已暂停', pausedBy: '{name} 按了暂停。大家准备好后，任何一位玩家都可以点“继续游戏”。', pausedHint: '牌局暂停中，暂时不能出牌',
+    keyTo: '到{r}', and: '和', picked: '已选好 ✓', retPicking: '正在挑选还贡牌', waitRetTurn: '等 {name} 还贡', animTrib: '进贡', animRet: '还贡', animShowing: '进贡牌展示中…', retShowing: '还贡牌展示中…', candHint: '带金框的是你可以进贡的牌（手里最大的牌）。看清后选一张，点“进贡”。', plateNeeds5: '钢板要用5张或以上的炸弹才能管，4张炸不行', readyBtn: '准备', readyNext: '准备下一局', unready: '取消准备', readyTag: '已准备', readyCount: '已准备 {n}/4', autoDeal: '4人都准备好后自动发牌', secs: '秒', pauseBtn: '暂停', resumeBtn: '继续游戏', pausedTitle: '牌局已暂停', pausedBy: '{name} 按了暂停。大家准备好后，任何一位玩家都可以点“继续游戏”。', pausedHint: '牌局暂停中，暂时不能出牌',
     phrases: ['快点出牌呀，等得我都饿了', '这把稳了！', '队友给力！', '我有炸，放心走', '先别炸，留着', '你走，我掩护', '要大牌，别给小的', '我要放大招了', '手气太差了……', '再来一盘！', '配合愉快，谢谢队友'],
     err: { kickOnlyBetween: '只能在选座大厅、一局结束后或整盘结束后请人离座', cantKick: '不能请这个座位离开', notSeated: '你还没有入座', inGameNoSwap: '游戏进行中，不能换座', seatTaken: '这个座位已经有人了', inGameNoLeave: '游戏进行中，不能离座', started: '游戏已经开始了',
       needFour: '需要4个人坐满才能开始', notTribute: '现在不是进贡阶段', noTributeNeeded: '你不需要进贡', notInHand: '这张牌不在你手里', mustBeMax: '进贡必须是你手里最大的牌',
@@ -779,6 +802,7 @@ const I18N = {
       playNotInHand: '出的牌不在你手里', cantBeat: '管不上，或者这不是有效的牌型', invalidType: '这不是有效的牌型', cantAct: '现在不能操作', mustLead: '你是先手，必须出牌',
       roundNotOver: '这一局还没结束', noResetNeeded: '现在不需要重置', paused: '牌局暂停中，请先继续游戏', cantPause: '现在不能暂停', cantReady: '现在不需要准备' },
     log: { kickVote: '{s} 申请请 {t} 离座（{n}/{m}）', kicked: '{name} 被投票请离了座位', kickOff: '{name} 已离线，被请离了座位', kickReset: '这一盘作废，两队级数回到2，大家回到选座大厅', start: '新的一盘开始，两队都从2打起', first: '第1局打2，{s} 拿到★红桃3，先出牌', round: '第{r}局：打{L}（{team}的级）', anti: '{givers} 手里有两张大王，抗贡！{lead} 先出牌',
+      tribPicked: '{from} 选好了进贡牌', retPicked: '{s} 选好了还贡牌',
       inner: '上一局是头游加末游，这局内贡', trib: '{from} 向 {to} 进贡 {card}', tribOut: '{from} 交出进贡牌 {card}', tribTo: '{from} 的 {card} 给 {to}', ret: '{s} 还给 {to} {card}',
       lead: '{s} 先出牌', out: '{s} 出完了，是{pos}', jiefeng: '{s} 接风', reset: '对局已重置，可以重新选座后开始', vote: '{s} 申请重置（{n}/4）', unvote: '{s} 取消了重置申请',
       autoPass: '{s} 超时，自动“不要”', autoPlay: '{s} 超时，自动出了 {card}', paused: '{s} 暂停了牌局', resumed: '{s} 继续了牌局',
@@ -813,7 +837,7 @@ const I18N = {
     emoTitle: 'Emotes and quick phrases', emoAria: 'Send emote {e}', chatPh: 'Say something (up to 20 characters)', send: 'Send', seatFirst: 'Take a seat to send messages', tooFast: 'Slow down a little',
     coffeeLabel: 'Have a cappuccino ☕', actTomato: 'threw a tomato at {name}', actCoffee: 'poured {name} a cappuccino', yourTurnTitle: 'Your turn · ',
     types: { single: 'Single', pair: 'Pair', triple: 'Triple', full: 'Full house', straight: 'Straight', tube: 'Three pairs', plate: 'Steel plate', kings: 'Four Jokers', bomb: '{n}-card bomb', sf: 'Straight flush', royal: 'Royal flush' },
-    keyTo: 'up to {r}', and: ' and ', plateNeeds5: 'A steel plate can only be beaten by a bomb of 5 or more cards — a 4-card bomb is not enough', readyBtn: 'Ready', readyNext: 'Ready for next round', unready: 'Cancel ready', readyTag: 'Ready', readyCount: '{n}/4 ready', autoDeal: 'cards are dealt once all 4 are ready', secs: 's', pauseBtn: 'Pause', resumeBtn: 'Resume game', pausedTitle: 'Game paused', pausedBy: '{name} paused the game. When everyone is ready, any player can tap “Resume game”.', pausedHint: 'The game is paused — no plays until it resumes',
+    keyTo: 'up to {r}', and: ' and ', picked: 'Picked ✓', retPicking: 'choosing a card to return', waitRetTurn: 'waiting for {name} to return a card', animTrib: 'Tribute', animRet: 'Returned', animShowing: 'Showing the tribute…', retShowing: 'Showing the returned cards…', candHint: 'Cards with a gold frame are the ones you can pay (your highest). Pick one, then tap the button.', plateNeeds5: 'A steel plate can only be beaten by a bomb of 5 or more cards — a 4-card bomb is not enough', readyBtn: 'Ready', readyNext: 'Ready for next round', unready: 'Cancel ready', readyTag: 'Ready', readyCount: '{n}/4 ready', autoDeal: 'cards are dealt once all 4 are ready', secs: 's', pauseBtn: 'Pause', resumeBtn: 'Resume game', pausedTitle: 'Game paused', pausedBy: '{name} paused the game. When everyone is ready, any player can tap “Resume game”.', pausedHint: 'The game is paused — no plays until it resumes',
     phrases: ["Hurry up, I'm getting hungry", "We've got this one!", 'Nice one, partner!', 'I have a bomb — go for it', "Don't bomb yet, save it", "You go, I'll cover you", 'Play high, not low', 'Big move incoming', 'My cards are awful…', 'One more match!', 'Great teamwork, thanks partner'],
     err: { kickOnlyBetween: 'You can only remove someone in the lobby or between rounds', cantKick: "You can't remove that seat", notSeated: "You haven't taken a seat", inGameNoSwap: "You can't change seats during a match", seatTaken: 'That seat is taken', inGameNoLeave: "You can't leave your seat during a match", started: 'The game has already started',
       needFour: 'All 4 seats must be filled to start', notTribute: "It's not the tribute stage", noTributeNeeded: "You don't need to pay tribute", notInHand: "That card isn't in your hand", mustBeMax: 'Tribute must be your highest card',
@@ -821,6 +845,7 @@ const I18N = {
       playNotInHand: "Those cards aren't in your hand", cantBeat: "That doesn't beat the last play, or isn't a valid combination", invalidType: "That isn't a valid combination", cantAct: "You can't do that right now", mustLead: "You're leading, so you must play",
       roundNotOver: "This round isn't over yet", noResetNeeded: 'No reset needed right now', paused: 'The game is paused — resume it first', cantPause: "You can't pause right now", cantReady: 'Nothing to get ready for right now' },
     log: { kickVote: '{s} asked {t} to leave ({n}/{m})', kicked: '{name} was voted out of their seat', kickOff: '{name} was offline and removed from their seat', kickReset: 'The match was reset — both teams back to level 2, everyone returns to the lobby', start: 'New match — both teams start at 2', first: 'Round 1 at level 2 — {s} has the ★3♥ and leads', round: "Round {r}: playing {L} ({team}'s level)", anti: '{givers} hold both Big Jokers — tribute resisted! {lead} leads',
+      tribPicked: '{from} has picked a tribute card', retPicked: '{s} has picked a card to return',
       inner: 'Last round finished 1st + last out — internal tribute this round', trib: '{from} pays {card} as tribute to {to}', tribOut: '{from} hands in {card} as tribute', tribTo: "{from}'s {card} goes to {to}", ret: '{s} gives {card} back to {to}',
       lead: '{s} leads', out: '{s} is out — {pos}', jiefeng: "{s} takes the lead for their partner", reset: 'Match reset — pick seats and start again', vote: '{s} requested a reset ({n}/4)', unvote: '{s} withdrew their reset request',
       autoPass: '{s} ran out of time — automatic pass', autoPlay: '{s} ran out of time — {card} played automatically', paused: '{s} paused the game', resumed: '{s} resumed the game',
@@ -1206,13 +1231,13 @@ function remaining(st) {
   const nowT = st.paused ? st.paused.at : Date.now();
   return TURN_SECS - (nowT - g.turnAt) / 1000;
 }
-const timerHTML = (st) => { const r = remaining(st); if (r == null) return ''; const n = Math.max(0, Math.ceil(r)); return `<b class="timer ${n <= 10 ? 'low' : ''}">${n}</b>`; };
+const timerHTML = (st) => { const r = remaining(st); if (r == null) return ''; const n = Math.min(TURN_SECS, Math.max(0, Math.ceil(r))); return `<b class="timer ${n <= 10 ? 'low' : ''}">${n}</b>`; };
 let lastTick = null, timeoutTried = null;
 setInterval(() => {
   if (!ready) return;
   const st = cur(), r = remaining(st);
   if (r == null) return;
-  const n = Math.max(0, Math.ceil(r));
+  const n = Math.min(TURN_SECS, Math.max(0, Math.ceil(r)));
   document.querySelectorAll('.timer').forEach((el) => { if (el.textContent !== String(n)) el.textContent = n; el.classList.toggle('low', n <= 10); });
   if (st.paused) return;
   const g = st.g, me = st.seats.indexOf(uid);
@@ -1368,8 +1393,64 @@ function slotHTML(st, s, pos) {
   const old = !g.last && !turn ? 'old' : '';
   return `<div class="slot s-${pos} ${old}">${inner}</div>`;
 }
+// ================= 进贡 / 还贡动画 =================
+// 所有人都选好后，牌先亮在牌桌中央约 1.8 秒，再飞进收牌人的座位；收牌人的手里等动画落地才出现这张牌，并短暂发金光
+const TRIB_SHOW_MS = 1800, TRIB_FLY_MS = 700;
+let tribAnim = null, freshIds = { ids: [], until: 0 };
+const animSeen = new Set();
+function checkTribAnim(st) {
+  const g = st.g;
+  if (!g || !g.trib || !g.did) return;
+  const go = (kind, at, items) => {
+    const key = room + ':' + g.did + ':' + kind;
+    if (animSeen.has(key)) return;
+    animSeen.add(key);
+    if (!at || Date.now() - at > 6000) return; // 很久以前的（比如刷新页面时）不再重播
+    tribAnim = { kind, items, key, flying: false };
+    sfx('card');
+    setTimeout(() => tribFly(key), TRIB_SHOW_MS);
+  };
+  if (g.tribAt && g.trib.every((x) => x.id != null && x.to != null)) go('give', g.tribAt, g.trib.map((x) => ({ id: x.id, from: x.from, to: x.to })));
+  if (g.retAt && g.trib.every((x) => x.ret != null)) go('ret', g.retAt, g.trib.map((x) => ({ id: x.ret, from: x.to, to: x.from })));
+}
+function tribFly(key) {
+  if (!tribAnim || tribAnim.key !== key) return;
+  tribAnim.flying = true;
+  sfx('whoosh');
+  const done = () => {
+    if (!tribAnim || tribAnim.key !== key) return;
+    const me = cur().seats.indexOf(uid);
+    const mine = tribAnim.items.filter((x) => x.to === me).map((x) => x.id);
+    if (mine.length) freshIds = { ids: mine, until: Date.now() + 4000 };
+    tribAnim = null;
+    render();
+    if (mine.length) setTimeout(render, 4100);
+  };
+  if (reduceMotion) { done(); return; }
+  for (const it of tribAnim.items) {
+    const src = document.querySelector(`.tanim [data-anim="${it.id}"]`), dst = document.querySelector(`.pl[data-seat="${it.to}"]`);
+    if (!src || !dst) continue;
+    const a = src.getBoundingClientRect(), b = dst.getBoundingClientRect();
+    const fly = src.cloneNode(true);
+    fly.classList.add('tfly');
+    fly.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`;
+    document.body.appendChild(fly);
+    src.style.visibility = 'hidden';
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    fly.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${dx}px,${dy - 30}px) scale(.75)`, opacity: 1, offset: 0.7 }, { transform: `translate(${dx}px,${dy}px) scale(.45)`, opacity: 0 }],
+      { duration: TRIB_FLY_MS, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).onfinish = () => fly.remove();
+  }
+  setTimeout(done, TRIB_FLY_MS);
+}
+function animPanelHTML(st) {
+  const g = st.g, a = tribAnim;
+  const items = a.items.map((it) => `<div class="ti"><div class="tw"><b>${esc(seatName(st, it.from))}</b> → <b>${esc(seatName(st, it.to))}</b></div><div class="tc" data-anim="${it.id}">${cardEl(it.id, g.L)}</div></div>`).join('');
+  return `<div class="panel tanim"><div class="big">${esc(T(a.kind === 'give' ? 'animTrib' : 'animRet'))}</div><div class="tis">${items}</div></div>`;
+}
+
 function panelHTML(st, me) {
   const g = st.g;
+  if (tribAnim) return animPanelHTML(st);
   if (st.paused) {
     return `<div class="panel paused"><div class="lv">II</div><div class="big">${esc(T('pausedTitle'))}</div><div class="lvl">${esc(T('pausedBy', { name: seatName(st, st.paused.s) }))}</div>${me >= 0 ? `<button class="btn" data-act="resume" style="pointer-events:auto">${esc(T('resumeBtn'))}</button>` : ''}</div>`;
   }
@@ -1377,8 +1458,10 @@ function panelHTML(st, me) {
     const rule = g.recv ? `<div class="lvl">${esc(T('tribRule'))}</div>` : '';
     const lines = g.trib.map((t) => {
       const card = t.id != null ? cardNameL(t.id) : '';
-      let a = t.id == null ? T('tribPicking') : t.ret == null ? T('tribWaitRet', { card }) : T('tribDone', { card });
-      if (t.to == null && t.id != null) a = T('tribHanded', { card });
+      let a;
+      if (t.id == null) a = t.pid != null ? T('picked') : T('tribPicking');
+      else if (t.ret == null) a = t.rp != null ? T('tribWaitRet', { card }) + ' · ' + T('picked') : T('tribWaitRet', { card });
+      else a = T('tribDone', { card });
       const to = t.to != null ? `<b>${esc(seatName(st, t.to))}</b>` : esc(T('tribToEither'));
       return `<li><b>${esc(seatName(st, t.from))}</b> → ${to}${esc(D().sep)}${esc(a)}</li>`;
     }).join('');
@@ -1448,24 +1531,31 @@ function handHTML(st, me) {
   const g = st.g, hand = g.hands[me];
   const groups = getGroups(hand);
   const inG = new Set(groups.flat());
-  const main = G.sortHand(hand.filter((id) => !inG.has(id)), g.L);
+  const incoming = new Set(tribAnim ? tribAnim.items.filter((x) => x.to === me).map((x) => x.id) : []);
+  const giving = st.phase === 'tribute' && g.trib && g.trib.find((x) => x.from === me && x.id == null && x.pid == null);
+  const cand = new Set(giving ? G.tributeChoices(hand, g.L) : []);
+  const fresh = new Set(Date.now() < freshIds.until ? freshIds.ids : []);
+  const main = G.sortHand(hand.filter((id) => !inG.has(id) && !incoming.has(id)), g.L);
   const mark = st.round === 1;
-  const ce = (id) => cardEl(id, g.L, (sel.has(id) ? 'up ' : '') + (drag && drag.ids.has(id) ? 'sweep' : ''), mark, true);
+  const ce = (id) => cardEl(id, g.L, (sel.has(id) ? 'up ' : '') + (drag && drag.ids.has(id) ? 'sweep ' : '') + (cand.has(id) ? 'cand ' : '') + (fresh.has(id) ? 'fresh' : ''), mark, true);
   const store = groups.length ? `<div class="store"><span class="lab">${esc(T('store'))}</span>${groups.map((gr) => `<div class="grp">${gr.map(ce).join('')}</div>`).join('')}</div>` : '';
   const selInStore = [...sel].some((id) => inG.has(id));
   const arrange = `<button class="btn sec" data-act="tostore" ${sel.size ? '' : 'disabled'}>${esc(T('toStore'))}</button>${selInStore ? `<button class="btn sec" data-act="unstore">${esc(T('unstore'))}</button>` : ''}`;
   const clear = `<button class="btn sec" data-act="clear" ${sel.size ? '' : 'disabled'}>${esc(T('clear'))}</button>`;
   let ctrl = '';
-  if (st.paused) {
+  if (tribAnim) {
+    ctrl = `${clear}${arrange}<span class="hint">${esc(T(tribAnim.kind === 'give' ? 'animShowing' : 'retShowing'))}</span>`;
+  } else if (st.paused) {
     ctrl = `${clear}${arrange}<span class="hint">${esc(T('pausedHint'))}</span>`;
   } else if (st.phase === 'play' && g.turn === me) {
     const hint = g.last ? T('beatHint', { name: seatName(st, g.last.seat), label: trickLabel(g.trick[g.last.seat] || g.last), key: keyNameL(g.last, g.L) }) : T('leadHint');
     ctrl = `<button class="btn" data-act="play" ${sel.size ? '' : 'disabled'}>${esc(T('play'))}</button>
       <button class="btn sec" data-act="pass" ${g.last ? '' : 'disabled'}>${esc(T('pass'))}</button>${clear}${arrange}<span class="hint">${esc(hint)}</span>`;
   } else if (st.phase === 'tribute') {
-    const give = g.trib.find((x) => x.from === me && x.id == null);
-    const back = g.trib.find((x) => x.to === me && x.to != null && x.id != null && x.ret == null);
-    if (give) ctrl = `<button class="btn" data-act="tribute" ${sel.size === 1 ? '' : 'disabled'}>${esc(give.to != null ? T('giveTo', { name: seatName(st, give.to) }) : T('handIn'))}</button><span class="hint">${esc(T('giveHint'))}</span>`;
+    const give = g.trib.find((x) => x.from === me && x.id == null && x.pid == null);
+    const allIn = g.trib.every((x) => x.id != null && x.to != null);
+    const back = allIn && g.trib.find((x) => x.to === me && x.ret == null && x.rp == null);
+    if (give) ctrl = `<button class="btn" data-act="tribute" ${sel.size === 1 ? '' : 'disabled'}>${esc(give.to != null ? T('giveTo', { name: seatName(st, give.to) }) : T('handIn'))}</button><span class="hint">${esc(T('candHint'))}</span>`;
     else if (back) ctrl = `<button class="btn" data-act="back" ${sel.size === 1 ? '' : 'disabled'}>${esc(T('backTo', { name: seatName(st, back.from) }))}</button><span class="hint">${esc(T('backHint'))}</span>`;
     else ctrl = `<span class="hint">${esc(T('waitTrib'))}</span>`;
   } else if (st.phase === 'play') {
@@ -1568,6 +1658,7 @@ function onState() {
   const hand = st.g && me >= 0 ? st.g.hands[me] : [];
   for (const id of [...sel]) if (!hand.includes(id)) sel.delete(id);
   if (!(st.phase === 'play' && st.g && st.g.turn === me)) choice = null;
+  checkTribAnim(st);
   render();
 }
 
