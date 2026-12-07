@@ -484,11 +484,16 @@ const G = (() => {
     const pairs = pp === 1 ? [[o[2], null], [o[3], null]] : [[o[3], o[0]]];
     g.recv = pp === 1 ? [o[0], o[1]] : null;
     const givers = pairs.map((p) => p[0]);
-    const bigJ = givers.reduce((a, s) => a + hands[s].filter((id) => card(id).r === 17).length, 0);
+    // 抗贡：要进贡的人手里的大王加起来有两张就抗贡。
+    // 只有一个人要进贡时（头游+三游），他的队友也能帮忙：两人手里的大王加起来有两张也算抗贡。
+    // 内贡（头游+末游）时不算队友帮忙，只看末游自己。
+    const helpers = givers.length === 1 && pp !== 3 ? [givers[0], partner(givers[0])] : givers;
+    const bigOf = (s) => hands[s].filter((id) => card(id).r === 17).length;
+    const bigJ = helpers.reduce((a, s) => a + bigOf(s), 0);
     if (bigJ >= 2) {
       g.turn = o[0];
       stamp(st);
-      log(st, 'anti', { givers, lead: o[0] });
+      log(st, 'anti', { givers: helpers.filter((s) => bigOf(s) > 0), lead: o[0] });
       return;
     }
     // pid / rp：已经选好、但还没交出去的进贡牌 / 还贡牌（所有人都选好后才一起亮出来、交给对方）
