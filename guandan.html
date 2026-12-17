@@ -113,7 +113,8 @@ button.cd{cursor:pointer;font:inherit}
 .grp{display:flex;padding:18px 8px 6px 34px;border-radius:12px;background:light-dark(#efe6cf,#173626);touch-action:none}
 .ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
 .ctrl .hint{color:var(--sub);font-size:14px}
-.choose{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.choose{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center;padding:10px 12px;border:2px solid var(--gold);border-radius:12px;background:light-dark(#fff3cc,#2a2410)}
+.choose .hint{font-weight:700;color:var(--ink)}
 aside{display:flex;flex-direction:column;gap:14px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
 .card h3{margin:0 0 8px;font:700 17px/1.2 "Noto Serif SC","Songti SC","STSong","SimSun",serif}
@@ -1567,7 +1568,7 @@ function handHTML(st, me) {
     ctrl = `${clear}${arrange}<span class="hint">${esc(g.done.includes(me) ? T('doneWait') : T('notTurn'))}</span>`;
   } else ctrl = arrange;
   const ch = choice ? `<div class="choose"><span class="hint">${esc(T('chooseHint'))}</span>${choice.map((o) => `<button class="btn sec" data-act="playas" data-t="${o.type}">${esc(describeL(o) + ' ' + keyNameL(o, g.L))}</button>`).join('')}</div>` : '';
-  return `<div class="handwrap"><div class="small">${esc(T('handTitle', { n: hand.length }))}</div><div class="hand">${main.map(ce).join('')}</div>${store}<div class="ctrl">${ctrl}</div>${ch}</div>`;
+  return `<div class="handwrap"><div class="small">${esc(T('handTitle', { n: hand.length }))}</div><div class="hand">${main.map(ce).join('')}</div>${store}${ch}<div class="ctrl">${ctrl}</div></div>`;
 }
 
 // 聊天记录：打字消息最多留 20 条，表情/信号/扔番茄最多留 12 条（够播放动画用），互不挤占
@@ -1754,8 +1755,18 @@ document.addEventListener('click', async (e) => {
         const four = st.g.last && st.g.last.type === 'plate' && G.analyze(ids, st.g.L).some((o) => o.type === 'bomb' && o.n === 4);
         toast(four ? T('plateNeeds5') : D().err[st.g.last ? 'cantBeat' : 'invalidType']); return;
       }
-      if (opts.length > 1) { choice = opts; renderHand(); return; }
-      type = opts[0].type;
+      if (opts.length > 1) {
+        // 选的是手里最后的全部牌：直接出，不用再选。有炸弹（同花顺、炸弹）的出法就按炸弹出——更难被管，对队友接风更有利
+        if (ids.length === st.g.hands[me].length) {
+          const bombs = opts.filter((o) => o.bomb).sort((x, y) => y.bomb - x.bomb);
+          type = (bombs[0] || opts[0]).type;
+        } else {
+          choice = opts; renderHand();
+          const c = document.querySelector('.choose');
+          if (c) { c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); c.animate([{ boxShadow: '0 0 0 4px rgba(232,180,58,.9)' }, { boxShadow: '0 0 0 0 rgba(232,180,58,0)' }], { duration: 900 }); }
+          return;
+        }
+      } else type = opts[0].type;
     } else type = t.dataset.t;
     if (await mutate((s) => G.play(s, uid, ids, type))) { choice = null; renderHand(); }
   }
