@@ -569,6 +569,8 @@ function pickVoice() { if (!('speechSynthesis' in window)) return; const vs = sp
 if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 function say(text) {
   if (!opt.voice || !('speechSynthesis' in window)) return;
+  // “大王”是多音词，很多浏览器的语音会读成 dài wang（山大王的读法）。播报时换成同音的“大亡”，读出来就是 dà wáng；屏幕上显示的字不变
+  text = String(text).replace(/大王/g, '大亡');
   try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN'; if (zhVoice) u.voice = zhVoice; u.rate = 1.1; u.volume = vol.voice / 100; speechSynthesis.speak(u); } catch (e) {}
 }
 function spokenPlay(ev) {
