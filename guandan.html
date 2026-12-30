@@ -788,7 +788,7 @@ const I18N = {
     spectate: '你在观战。如果你是这桌的玩家、只是换了设备或浏览器，填好和之前一样的昵称，再点自己座位上的“这是我的座位”。',
     store: '存储区', toStore: '放进存储区', unstore: '移回手牌', play: '出牌', clear: '清空选择', beatHint: '要管上 {name} 的{label} {key}',
     leadHint: '你先出，任意合法牌型都可以', giveTo: '进贡给 {name}', handIn: '交出进贡牌', giveHint: '选一张你手里最大的牌（同样大的牌，花色随你挑）',
-    backTo: '还贡给 {name}', backHint: '选一张10或以下的牌还回去', waitTrib: '等待进贡和还贡完成…', doneWait: '你已经出完了，等队友',
+    backTo: '还贡给 {name}', backHint: '选一张10或以下的牌还回去', waitTrib: '等待进贡和还贡完成，可以先理牌', oneGive: '进贡只能交1张，现在选了{n}张：可以先放进存储区，或只留要进贡的那张', oneBack: '还贡只能交1张，现在选了{n}张：可以先放进存储区，或只留要还的那张', doneWait: '你已经出完了，等队友',
     notTurn: '还没轮到你，可以先理牌、选好牌', chooseHint: '这手牌有几种出法，选一种：', handTitle: '你的手牌（{n} 张）· 点牌或按住滑过多张牌来选中，再点一次取消',
     aFails: '打A失败 {n}/3 次（满3次掉回2）', levels: '级数', resetTitle: '中途重置', resetText: '4个人都同意后，进度清零，回到选座大厅。目前 {n}/4 人同意。',
     voteBtn: '申请重置', unvoteBtn: '取消我的申请', chat: '聊天', noChat: '还没有人说话', logT: '牌局记录', noLog: '还没有记录', sep: '：',
@@ -831,7 +831,7 @@ const I18N = {
     spectate: "You're watching. If you're one of the players and just switched device or browser, enter the same nickname as before, then tap “This is my seat” on your seat.",
     store: 'Storage', toStore: 'Move to storage', unstore: 'Back to hand', play: 'Play', clear: 'Clear selection', beatHint: "Beat {name}'s {label} {key}",
     leadHint: 'You lead — any valid combination', giveTo: 'Pay tribute to {name}', handIn: 'Hand in tribute', giveHint: 'Pick your highest card (any suit if several are equally high)',
-    backTo: 'Return a card to {name}', backHint: 'Pick a card of 10 or lower to give back', waitTrib: 'Waiting for tribute to finish…', doneWait: "You're out — waiting for your partner",
+    backTo: 'Return a card to {name}', backHint: 'Pick a card of 10 or lower to give back', waitTrib: 'Waiting for tribute to finish — you can arrange your cards meanwhile', oneGive: 'Tribute is a single card and you have {n} selected: move them to storage, or keep only the one to pay', oneBack: 'You return a single card and you have {n} selected: move them to storage, or keep only the one to return', doneWait: "You're out — waiting for your partner",
     notTurn: 'Not your turn yet — you can arrange and pre-select cards', chooseHint: 'These cards can be played in more than one way. Choose one:', handTitle: 'Your hand ({n} cards) · tap a card, or press and slide across several to select; tap again to deselect',
     aFails: 'Failed at A {n}/3 times (3 failures → back to 2)', levels: 'Levels', resetTitle: 'Reset mid-match', resetText: 'When all 4 players agree, progress is cleared and everyone returns to the lobby. {n}/4 agreed so far.',
     voteBtn: 'Request a reset', unvoteBtn: 'Withdraw my request', chat: 'Chat', noChat: 'No messages yet', logT: 'Game log', noLog: 'Nothing yet', sep: ': ',
@@ -1523,11 +1523,10 @@ function gameHTML(st, me) {
   const base = me >= 0 ? me : 0;
   const pos = ['bot', 'right', 'top', 'left'];
   const seats = [0, 1, 2, 3].map((k) => (base + k) % 4);
-  let turnMsg = '';
-  if (st.phase === 'play') turnMsg = g.turn === me ? T('yourTurn') + (g.last ? '' : T('free')) : T('waitFor', { name: seatName(st, g.turn) });
-  else if (st.phase === 'tribute') turnMsg = T('tribPhase');
+  let turnMsg = T('roundEnd');
   if (st.paused) turnMsg = T('pausedTitle');
-  else turnMsg = T('roundEnd');
+  else if (st.phase === 'play') turnMsg = g.turn === me ? T('yourTurn') + (g.last ? '' : T('free')) : T('waitFor', { name: seatName(st, g.turn) });
+  else if (st.phase === 'tribute') turnMsg = T('tribPhase');
   const L = G.rname(g.L);
   const status = `<div class="status"><span>${esc(T('statusRound', { r: st.round }))}</span><span class="lvbig">${L}</span><span>${esc(g.lt < 0 ? T('bothFrom2') : T('teamLevel', { team: teamName(g.lt) }))} · ${esc(T('wilds', { L }))}</span><span class="turnmsg">${esc(turnMsg)}${st.phase === 'play' && remaining(st) != null ? ' · ' + timerHTML(st) + esc(T('secs')) : ''}</span>${me >= 0 && !st.paused && (st.phase === 'play' || st.phase === 'tribute') ? `<button class="btn sec small" data-act="pause">${esc(T('pauseBtn'))}</button>` : ''}</div>`;
   const table = `<div class="felt table">${seats.map((s, k) => playerHTML(st, s, pos[k], me)).join('')}<div class="mid">${(st.phase === 'roundEnd' || st.phase === 'matchEnd') && !st.paused ? endGridHTML(st, seats, pos) : seats.map((s, k) => slotHTML(st, s, pos[k])).join('') + panelHTML(st, me)}</div></div>`;
@@ -1563,9 +1562,9 @@ function handHTML(st, me) {
     const give = g.trib.find((x) => x.from === me && x.id == null && x.pid == null);
     const allIn = g.trib.every((x) => x.id != null && x.to != null);
     const back = allIn && g.trib.find((x) => x.to === me && x.ret == null && x.rp == null);
-    if (give) ctrl = `<button class="btn" data-act="tribute" ${sel.size === 1 ? '' : 'disabled'}>${esc(give.to != null ? T('giveTo', { name: seatName(st, give.to) }) : T('handIn'))}</button><span class="hint">${esc(T('candHint'))}</span>`;
-    else if (back) ctrl = `<button class="btn" data-act="back" ${sel.size === 1 ? '' : 'disabled'}>${esc(T('backTo', { name: seatName(st, back.from) }))}</button><span class="hint">${esc(T('backHint'))}</span>`;
-    else ctrl = `<span class="hint">${esc(T('waitTrib'))}</span>`;
+    if (give) ctrl = `<button class="btn" data-act="tribute" ${sel.size === 1 ? '' : 'disabled'}>${esc(give.to != null ? T('giveTo', { name: seatName(st, give.to) }) : T('handIn'))}</button>${clear}${arrange}<span class="hint">${esc(sel.size > 1 ? T('oneGive', { n: sel.size }) : T('candHint'))}</span>`;
+    else if (back) ctrl = `<button class="btn" data-act="back" ${sel.size === 1 ? '' : 'disabled'}>${esc(T('backTo', { name: seatName(st, back.from) }))}</button>${clear}${arrange}<span class="hint">${esc(sel.size > 1 ? T('oneBack', { n: sel.size }) : T('backHint'))}</span>`;
+    else ctrl = `${clear}${arrange}<span class="hint">${esc(T('waitTrib'))}</span>`;
   } else if (st.phase === 'play') {
     ctrl = `${clear}${arrange}<span class="hint">${esc(g.done.includes(me) ? T('doneWait') : T('notTurn'))}</span>`;
   } else ctrl = arrange;
@@ -1661,8 +1660,12 @@ async function chatWrite(r, fn) {
 function needNick() { if (!nick.trim()) { toast(T('needNick')); $('#nick').focus(); return false; } return true; }
 function withName(s) { s.names = s.names || {}; s.names[uid] = nick.trim(); return s; }
 
+let selDeal = null;
 function onState() {
   const st = cur(), me = st.seats.indexOf(uid);
+  // 新发了一副牌（或换了房间）：上一局没出掉的选牌不能带到新牌里
+  const dealId = room + ':' + (st.g ? st.g.did || st.round : '');
+  if (dealId !== selDeal) { selDeal = dealId; sel.clear(); choice = null; }
   const hand = st.g && me >= 0 ? st.g.hands[me] : [];
   for (const id of [...sel]) if (!hand.includes(id)) sel.delete(id);
   if (!(st.phase === 'play' && st.g && st.g.turn === me)) choice = null;
@@ -1689,8 +1692,7 @@ document.addEventListener('pointermove', (e) => {
 function endDrag() {
   if (!drag) return;
   const d = drag; drag = null;
-  if (cur().phase === 'tribute') { const id = [...d.ids].pop(); sel = sel.has(id) && d.ids.size === 1 ? new Set() : new Set([id]); }
-  else for (const id of d.ids) d.adding ? sel.add(id) : sel.delete(id);
+  for (const id of d.ids) d.adding ? sel.add(id) : sel.delete(id);
   choice = null;
   renderHand();
 }
